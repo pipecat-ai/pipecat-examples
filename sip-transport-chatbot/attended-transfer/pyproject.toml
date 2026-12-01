@@ -1,0 +1,13 @@
+[project]
+name = "pipecat-example-sip-attended-transfer"
+version = "0.1.0"
+description = "SIP bot that transfers a caller to an agent after briefing the agent"
+requires-python = ">=3.11"
+dependencies = [
+    "pipecat-ai[sip,deepgram,openai,cartesia,silero,runner,soundfile]",
+    "python-dotenv",
+]
+
+# The steered attended transfer is not in a pipecat release yet.
+[tool.uv.sources]
+pipecat-ai = { git = "https://github.com/pipecat-ai/pipecat", branch = "rajneesh/sip-attended-transfer-briefing" }
