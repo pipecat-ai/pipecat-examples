@@ -1,0 +1,24 @@
+[project]
+name = "pipecat-agnost-tracing"
+version = "0.1.0"
+description = "A Pipecat example using Agnost AI tracing"
+requires-python = ">=3.11"
+dependencies = [
+    "pipecat-ai[daily,webrtc,websocket,silero,cartesia,deepgram,openai,tracing,runner]>=1.8.0",
+    "pipecatcloud>=1.2.0",
+    # opentelemetry 1.46 made logs get_logger() keyword-only, which FastAPI 0.165's
+    # request telemetry still calls positionally (HTTP 500 on every connection)
+    "opentelemetry-exporter-otlp-proto-http<1.46",
+    "opentelemetry-sdk<1.46",
+    "aiohttp",
+]
+
+[dependency-groups]
+dev = [
+    "ruff~=0.12.1",
+]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["I"]
