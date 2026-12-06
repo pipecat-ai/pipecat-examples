@@ -65,6 +65,7 @@ from pipecat.services.llm_service import FunctionCallParams
 from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.transports.base_transport import BaseTransport
 from pipecat.transports.sip.transport import SIPParams
+from pipecat.turns.user_mute.base_user_mute_strategy import BaseUserMuteStrategy
 from pipecat.workers.runner import WorkerRunner
 
 load_dotenv(override=True)
@@ -108,6 +109,26 @@ transport_params = {
         ),
     ),
 }
+
+
+class TransferMute(BaseUserMuteStrategy):
+    """Ignores what the pipeline hears while ``muted`` is set.
+
+    The pipeline has one conversation for two people. Words still on their
+    way through speech-to-text when the bot moves from one to the other
+    would be filed under the wrong person, so the bot stops listening from
+    "please hold" until it is with the other person.
+    """
+
+    def __init__(self):
+        """Initialize the strategy, not muted."""
+        super().__init__()
+        self.muted = False
+
+    async def process_frame(self, frame: Frame) -> bool:
+        """Report whether the user is muted."""
+        await super().process_frame(frame)
+        return self.muted
 
 
 @dataclass
@@ -224,6 +245,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         Use it only while speaking with the agent, after the agent agreed to
         take the caller.
         """
+        # The bot is about to leave: nothing the agent says from here should
+        # start a reply or cut the sentence below short.
+        await stop_listening()
         # No reply from the LLM: the line below is the bot's last sentence.
         await params.result_callback(
             {"status": "connecting"}, properties=FunctionCallResultProperties(run_llm=False)
@@ -242,6 +266,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         error = await transport.sip_cancel_attended_transfer()
         if error:
             logger.warning(f"Nothing to cancel: {error}")
+        # The pipeline is back with the caller.
+        await listen_again()
         await params.result_callback(
             {
                 "status": "You are speaking with the CALLER again; the agent has gone. "
@@ -254,6 +280,23 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     # The transfer steps the bot takes itself.
     #
 
+    # The caller and the agent share one LLM context, and a transcript arrives
+    # a second or two after the words were spoken. Left alone, what one person
+    # says just before the bot moves to the other reaches the context after the
+    # move, reads as the other person's words, and gets a reply. So the bot
+    # stops listening before each sentence that announces a move, and listens
+    # again once it is with whoever it talks to next.
+
+    async def stop_listening():
+        """Ignore what is heard, and drop a turn the speaker had not finished."""
+        mute.muted = True
+        await user_aggregator.reset()
+
+    async def listen_again():
+        """Listen to whoever the pipeline is with now, starting from nothing."""
+        await user_aggregator.reset()
+        mute.muted = False
+
     async def take_step(step: str):
         if step == "brief":
             error = await transport.sip_brief_attended_transfer()
@@ -262,6 +305,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
                 # on_attended_transfer_failed has the conversation from here.
                 logger.info(f"No agent to brief: {error}")
                 return
+            # The pipeline is with the agent: hear their answer.
+            await listen_again()
             # The opening is a fixed sentence that cannot be interrupted, so the
             # agent hears the bot even if they speak, or their line is noisy, as
             # the bot arrives.
@@ -280,6 +325,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             error = await transport.sip_complete_attended_transfer()
             if error:
                 logger.warning(f"The transfer did not complete: {error}")
+                # Back with the caller, and still muted for the goodbye sentence.
+                await listen_again()
                 await note(
                     "The caller could not be connected to the agent, and the agent has "
                     "gone. You are speaking with the CALLER again. Apologise and offer "
@@ -288,10 +335,13 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             # On success the caller's call closes with reason "transferred" and
             # on_client_disconnected ends the session.
 
+    mute = TransferMute()
     context = LLMContext(tools=[transfer_to_agent, connect_caller_to_agent, return_to_caller])
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
-        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer()),
+        user_params=LLMUserAggregatorParams(
+            vad_analyzer=SileroVADAnalyzer(), user_mute_strategies=[mute]
+        ),
     )
 
     pipeline = Pipeline(
@@ -334,6 +384,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     @transport.event_handler("on_attended_transfer_answered")
     async def on_attended_transfer_answered(transport, data):
         logger.info(f"The agent answered: {data}")
+        # What the caller says from here would reach the context after the bot
+        # has moved to the agent.
+        await stop_listening()
         # Finish with the caller first; the step follows the sentence.
         await worker.queue_frames(
             spoken_then("I have an agent on the line. Please hold while I explain.", "brief")
@@ -342,6 +395,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     @transport.event_handler("on_attended_transfer_failed")
     async def on_attended_transfer_failed(transport, data):
         logger.info(f"The transfer ended without an agent: {data}")
+        # The pipeline is with the caller, and may be muted if the agent hung
+        # up after answering.
+        await listen_again()
         await note(
             f"The agent could not be reached ({data.get('errorMsg') or 'no answer'}). "
             "You are speaking with the CALLER. Tell them and offer to keep helping."

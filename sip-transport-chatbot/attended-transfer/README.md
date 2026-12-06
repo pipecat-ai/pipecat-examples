@@ -34,7 +34,7 @@ the bot hears and says) is on one of them at a time.
 | Back to the caller | `sip_cancel_attended_transfer` | the LLM's `return_to_caller` tool |
 | No answer, or the agent hung up | `on_attended_transfer_failed` event | the bot tells the caller |
 
-Three details in `bot.py` are worth reading:
+Four details in `bot.py` are worth reading:
 
 - **Hold music** is a `SoundfileMixer` passed as `SIPParams(hold_mixer=...)`.
   The caller hears it exactly while the pipeline is on the agent's call. The
@@ -45,6 +45,39 @@ Three details in `bot.py` are worth reading:
   the transport's output takes the step when the frame arrives.
 - **The LLM is told who can hear it.** Each time the pipeline changes call, the
   bot adds a note to the conversation ("You are now speaking with the AGENT").
+- **The bot stops listening while it changes call.** See the next section.
+
+## Why the bot stops listening around a move
+
+The caller and the agent share the bot's one LLM context, and a transcript
+arrives a second or two after the words were spoken. The transport switches
+the audio at once; the words already on their way do not switch with it.
+
+Without care, this happens:
+
+1. The bot says "Please hold while I explain", and the caller answers "okay,
+   thanks" while it is still speaking.
+2. The bot moves to the agent and adds its note, "You are now speaking with
+   the AGENT".
+3. The transcript of "okay, thanks" arrives now. It is recorded after the
+   note, so the LLM takes it for the agent's first words and replies to it.
+   The agent hears the bot introduce itself twice.
+
+So the bot ignores what it hears from just before each sentence that
+announces a move until it is with the person it talks to next:
+
+| The bot stops listening | It listens again |
+|---|---|
+| when the agent answers, before "Please hold while I explain" | once it is with the agent |
+| before "I'm connecting you now" | only if connecting fails, back with the caller |
+| | whenever it returns to the caller: the agent declines, hangs up, or never answers |
+
+In `bot.py` this is `TransferMute`, a user mute strategy given to the user
+aggregator, and the two helpers `stop_listening()` and `listen_again()`. While
+muted, the aggregator drops the audio, the transcripts and the interruptions,
+and the helpers also drop a turn the speaker had not finished.
+
+The cost: what the caller says during "Please hold while I explain" is lost.
 
 ## Requirements
 
