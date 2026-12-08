@@ -264,6 +264,11 @@
     "skip": false
   },
   {
+    "path": "webrouter-mcp",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
     "path": "websocket/server",
     "runCommand": "uv run bot.py",
     "skip": false

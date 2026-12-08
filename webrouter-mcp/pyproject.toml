@@ -1,0 +1,21 @@
+[project]
+name = "webrouter-mcp"
+version = "0.1.0"
+description = "Pipecat example - web search and page reading with the WebRouter MCP server"
+requires-python = ">=3.11"
+dependencies = [
+    "python-dotenv",
+    "pipecat-ai[cartesia,daily,deepgram,mcp,openai,runner,webrtc]>=1.18.0",
+    "webrouter[mcp]>=0.18.0",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.404,<2",
+    "ruff>=0.12.11,<1",
+]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["I"]
