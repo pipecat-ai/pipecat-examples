@@ -33,7 +33,7 @@ This organization helps you track conversation-to-conversation and turn-to-turn 
 
 | Demo                            | Description                                                               |
 | ------------------------------- | ------------------------------------------------------------------------- |
-| [Agnost AI Tracing](./agnost/) | Tracing with Agnost AI, a conversation analytics and evals platform for chat and voice agents |
+| [Agnost AI Tracing](./agnost/)  | Tracing with Agnost AI, a conversation analytics platform for voice agents |
 | [Jaeger Tracing](./jaeger/)     | Tracing with Jaeger, an open-source end-to-end distributed tracing system |
 | [Langfuse Tracing](./langfuse/) | Tracing with Langfuse, a specialized platform for LLM observability       |
 | [LangSmith Tracing](./langsmith/) | Tracing with LangSmith, LangChain's platform for LLM observability       |
