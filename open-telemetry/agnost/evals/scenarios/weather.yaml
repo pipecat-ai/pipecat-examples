@@ -1,0 +1,34 @@
+name: weather
+
+# The path this example is built around: the user asks about the weather, the
+# bot calls get_current_weather, answers from its result, and then handles a
+# follow-up turn about the same answer. In Agnost AI this is one conversation
+# under demo-user with both turns and the function call.
+#
+# Text mode (the default): the harness sends the user's turns as text and
+# asserts on the LLM's text, so no STT, TTS or judge model is needed. Every
+# check below is a plain match, so the scenario runs with only OPENAI_API_KEY.
+
+scenarios:
+  - name: weather
+    turns:
+      # The bot greets the user as soon as the client connects.
+      - expect:
+          - event: response
+
+      - user: "What's the weather like in San Francisco right now?"
+        expect:
+          - event: function_call
+            calls:
+              - name: get_current_weather
+          # get_current_weather always returns 75 degrees, so the answer has
+          # to come from the function's result. The prompt is written for
+          # speech, so the number may come back spelled out.
+          - event: response
+            text_matches: '(?i)\b75\b|seventy[- ]five'
+
+      # A follow-up that depends on the previous answer: 75°F is about 24°C.
+      - user: "And what is that in Celsius?"
+        expect:
+          - event: response
+            text_matches: '(?i)\b2[34]\b|twenty[- ](three|four)'
