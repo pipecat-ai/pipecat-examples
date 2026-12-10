@@ -6,15 +6,19 @@ requires-python = ">=3.11"
 dependencies = [
     "pipecat-ai[daily,webrtc,websocket,silero,cartesia,deepgram,openai,tracing,runner]>=1.8.0",
     "pipecatcloud>=1.2.0",
-    # opentelemetry 1.46 made logs get_logger() keyword-only, which FastAPI 0.165's
-    # request telemetry still calls positionally (HTTP 500 on every connection)
-    "opentelemetry-exporter-otlp-proto-http<1.46",
-    "opentelemetry-sdk<1.46",
+    "opentelemetry-exporter-otlp-proto-http",
+    # opentelemetry-api 1.46.0 made logs get_logger() keyword-only, which FastAPI 0.165's
+    # request telemetry calls positionally (HTTP 500 on every connection). 1.46.1 reverts it:
+    # https://github.com/open-telemetry/opentelemetry-python/issues/6017
+    "opentelemetry-api!=1.46.0",
     "aiohttp",
 ]
 
 [dependency-groups]
 dev = [
+    # `evals` brings the eval harness (`pipecat eval`); the deployed bot never
+    # needs it, so it stays out of the image (Dockerfile: --no-dev).
+    "pipecat-ai[evals]>=1.13.0",
     "ruff~=0.12.1",
 ]
 

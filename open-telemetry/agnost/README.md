@@ -46,6 +46,23 @@ Open [http://localhost:7860](http://localhost:7860) and talk to the bot. Ask abo
 
 Open **Users** in [Agnost AI](https://app.agnost.ai). The conversation shows up under `demo-user` with its user and assistant turns, each LLM call's model, token counts, time to first byte, and latency, and the `get_current_weather` call with its arguments and result.
 
+## Evals
+
+`evals/` drives this bot through a weather conversation automatically, with no browser and no microphone. The eval harness connects to the bot over a local WebSocket, sends the user's turns as text, and asserts on what comes back: the `weather` scenario asks about the weather, checks that the bot calls `get_current_weather` and answers with its result, then asks a follow-up about the same answer. The checks are plain text matches, so the scenario needs only `OPENAI_API_KEY` (no judge model). With tracing enabled, each run also shows up in Agnost AI as a conversation.
+
+The harness ships in the `evals` extra, which `uv sync` installs from this project's dev dependencies (the deployed image builds with `--no-dev` and skips it). Run the suite, which starts a fresh bot per scenario:
+
+```bash
+uv run pipecat eval suite evals/manifest.yaml
+```
+
+Results land in `evals/test-runs/<timestamp>/`, and the suite exits non-zero if anything fails. To iterate on the scenario against a bot you're already running:
+
+```bash
+uv run bot.py                                          # terminal 1
+uv run pipecat eval run evals/scenarios/weather.yaml -v # terminal 2
+```
+
 ## Agnost AI-Specific Configuration
 
 The HTTP exporter reads the endpoint and the project ID header from the environment:
