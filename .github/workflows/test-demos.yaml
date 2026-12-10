@@ -27,6 +27,7 @@ env:
   LANGFUSE_PUBLIC_KEY: mock_langfuse_public_key
   LANGFUSE_SECRET_KEY: mock_langfuse_secret_key
   OPENAI_API_KEY: mock_openai_api_key
+  SIP_TRUNK_HMAC: mock_sip_trunk_hmac
   WHATSAPP_TOKEN: mock_whatsapp_token
   WHATSAPP_WEBHOOK_VERIFICATION_TOKEN: mock_whatsapp_webhook_verification_token
   WHATSAPP_PHONE_NUMBER_ID: mock_whatsapp_phone_number_id
@@ -60,15 +61,26 @@ jobs:
           with open('scripts/demos.json') as f:
               demos = json.load(f)
 
-          # Filter out skipped demos for CI
-          testable_demos = [
-              {
-                  'name': demo['path'].replace('/', '-'),
-                  'path': demo['path']
-              }
-              for demo in demos
-              if not demo.get('skip', False)
-          ]
+          # Filter out skipped demos for CI. Several entries can share a path
+          # (one project, multiple bots), so each job carries its own command
+          # and a name that includes the script being run.
+          testable_demos = []
+          for demo in demos:
+              if demo.get('skip', False):
+                  continue
+              path_count = sum(d['path'] == demo['path'] for d in demos)
+              name = demo['path'].replace('/', '-')
+              if path_count > 1:
+                  script = next(
+                      (t for t in demo['runCommand'].split() if t.endswith('.py')),
+                      demo['runCommand'],
+                  )
+                  name += '-' + script.removesuffix('.py').replace('/', '-')
+              testable_demos.append({
+                  'name': name,
+                  'path': demo['path'],
+                  'runCommand': demo['runCommand'],
+              })
 
           # Output matrix
           matrix = {'include': testable_demos}
@@ -128,4 +140,4 @@ jobs:
       - name: Run smoke test
         if: steps.should-run.outputs.run == 'true'
         run: |
-          python scripts/smoke_test_demo.py "${{ matrix.path }}" --timeout 30
+          python scripts/smoke_test_demo.py "${{ matrix.path }}" --command "${{ matrix.runCommand }}" --timeout 30
