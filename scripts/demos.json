@@ -10,12 +10,23 @@
     "skip": false
   },
   {
+    "path": "aws-agentcore/agents",
+    "runCommand": "uv run agentcore launch",
+    "skip": true,
+    "skipReason": "AgentCore agent deployment - requires AWS AgentCore setup"
+  },
+  {
     "path": "aws-strands",
     "runCommand": "uv run black-box.py",
     "skip": false
   },
   {
     "path": "bot-ready-signalling/server",
+    "runCommand": "uv run bot.py -t daily",
+    "skip": false
+  },
+  {
+    "path": "client-function-calling/server",
     "runCommand": "uv run bot.py -t daily",
     "skip": false
   },
@@ -35,10 +46,34 @@
     "skip": false
   },
   {
+    "path": "deployment/aws-agentcore-daily",
+    "runCommand": "./scripts/configure.sh",
+    "skip": true,
+    "skipReason": "deployment example - requires AWS AgentCore setup"
+  },
+  {
+    "path": "deployment/aws-agentcore-daily/agent",
+    "runCommand": "uv run agentcore launch",
+    "skip": true,
+    "skipReason": "AgentCore agent deployment - requires AWS AgentCore setup"
+  },
+  {
     "path": "deployment/aws-agentcore-webrtc",
     "runCommand": "./scripts/configure.sh",
     "skip": true,
     "skipReason": "deployment example - requires AWS AgentCore setup"
+  },
+  {
+    "path": "deployment/aws-agentcore-webrtc-kvs",
+    "runCommand": "./scripts/configure.sh",
+    "skip": true,
+    "skipReason": "deployment example - requires AWS AgentCore setup"
+  },
+  {
+    "path": "deployment/aws-agentcore-webrtc-kvs/agent",
+    "runCommand": "uv run agentcore launch",
+    "skip": true,
+    "skipReason": "AgentCore agent deployment - requires AWS AgentCore setup"
   },
   {
     "path": "deployment/aws-agentcore-webrtc/agent",
@@ -63,6 +98,24 @@
     "runCommand": "uv run server.py",
     "skip": true,
     "skipReason": "deployment example - requires deployed AgentCore agent"
+  },
+  {
+    "path": "deployment/aws-sagemaker-nvidia/client",
+    "runCommand": "uv run bot/pipecat-bot-http.py",
+    "skip": true,
+    "skipReason": "deployment example - requires SageMaker endpoints"
+  },
+  {
+    "path": "deployment/aws-sagemaker-nvidia/sagemaker-wrapper/magpie/app",
+    "runCommand": "docker build",
+    "skip": true,
+    "skipReason": "SageMaker container - requires NVIDIA GPU and SageMaker setup"
+  },
+  {
+    "path": "deployment/aws-sagemaker-nvidia/sagemaker-wrapper/nemotron-asr/app",
+    "runCommand": "docker build",
+    "skip": true,
+    "skipReason": "SageMaker container - requires NVIDIA GPU and SageMaker setup"
   },
   {
     "path": "deployment/flyio-example",
@@ -97,8 +150,23 @@
     "skip": false
   },
   {
+    "path": "file-upload/server",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
     "path": "freeze-test",
     "runCommand": "uv run freeze_test_bot.py",
+    "skip": false
+  },
+  {
+    "path": "gemini-live-starters/phone-bot",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
+    "path": "gemini-live-starters/web-bot/server",
+    "runCommand": "uv run bot.py -t daily",
     "skip": false
   },
   {
@@ -123,6 +191,22 @@
     "skipReason": "requires local audio device"
   },
   {
+    "path": "moq/agent-server",
+    "runCommand": "uv run server.py",
+    "skip": true,
+    "skipReason": "requires a running MoQ relay (localhost:4443)"
+  },
+  {
+    "path": "open-telemetry/agnost",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
+    "path": "open-telemetry/arize",
+    "runCommand": "uv run --group phoenix bot.py",
+    "skip": false
+  },
+  {
     "path": "open-telemetry/jaeger",
     "runCommand": "uv run bot.py",
     "skip": false
@@ -133,7 +217,17 @@
     "skip": false
   },
   {
+    "path": "open-telemetry/langsmith",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
     "path": "open-telemetry/opik",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
+    "path": "open-telemetry/signoz",
     "runCommand": "uv run bot.py",
     "skip": false
   },
@@ -169,11 +263,6 @@
     "skip": false
   },
   {
-    "path": "phone-chatbot/daily-pstn-warm-transfer",
-    "runCommand": "uv run server.py",
-    "skip": false
-  },
-  {
     "path": "phone-chatbot/daily-pstn-dial-in",
     "runCommand": "uv run bot.py",
     "skip": false
@@ -184,6 +273,11 @@
     "skip": false
   },
   {
+    "path": "phone-chatbot/daily-pstn-warm-transfer",
+    "runCommand": "uv run server.py",
+    "skip": false
+  },
+  {
     "path": "phone-chatbot/daily-twilio-sip-dial-in",
     "runCommand": "uv run bot.py -t daily",
     "skip": false
@@ -191,6 +285,11 @@
   {
     "path": "phone-chatbot/daily-twilio-sip-dial-out",
     "runCommand": "uv run bot.py -t daily",
+    "skip": false
+  },
+  {
+    "path": "phonellm/server",
+    "runCommand": "uv run bot.py",
     "skip": false
   },
   {
@@ -221,6 +320,36 @@
   {
     "path": "simple-chatbot/server",
     "runCommand": "uv run bot-openai.py",
+    "skip": false
+  },
+  {
+    "path": "sip",
+    "runCommand": "uv run dial-in/bot.py -t sip",
+    "skip": false
+  },
+  {
+    "path": "sip",
+    "runCommand": "uv run dial-out/bot.py -t sip",
+    "skip": false
+  },
+  {
+    "path": "sip",
+    "runCommand": "uv run sip-video/bot.py -t sip",
+    "skip": false
+  },
+  {
+    "path": "sip",
+    "runCommand": "uv run trunk/server.py",
+    "skip": false
+  },
+  {
+    "path": "sip-transport-chatbot/kamailio",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
+    "path": "sms-verification/server",
+    "runCommand": "uv run server.py",
     "skip": false
   },
   {
@@ -264,7 +393,7 @@
     "skip": false
   },
   {
-    "path": "websocket/server",
+    "path": "websocket",
     "runCommand": "uv run bot.py",
     "skip": false
   },
