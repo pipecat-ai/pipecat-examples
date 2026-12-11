@@ -22,11 +22,13 @@ env:
   CARTESIA_API_KEY: mock_cartesia_api_key
   DAILY_API_KEY: mock_daily_api_key
   DEEPGRAM_API_KEY: mock_deepgram_api_key
+  DIDWW_NUMBER: "15550100000"
   ELEVENLABS_API_KEY: mock_elevenlabs_api_key
   GOOGLE_API_KEY: mock_google_api_key
   LANGFUSE_PUBLIC_KEY: mock_langfuse_public_key
   LANGFUSE_SECRET_KEY: mock_langfuse_secret_key
   OPENAI_API_KEY: mock_openai_api_key
+  PUBLIC_IP: 127.0.0.1
   SIP_TRUNK_HMAC: mock_sip_trunk_hmac
   WHATSAPP_TOKEN: mock_whatsapp_token
   WHATSAPP_WEBHOOK_VERIFICATION_TOKEN: mock_whatsapp_webhook_verification_token
