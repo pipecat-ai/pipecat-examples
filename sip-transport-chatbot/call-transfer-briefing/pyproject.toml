@@ -1,0 +1,13 @@
+[project]
+name = "pipecat-example-sip-call-transfer-briefing"
+version = "0.1.0"
+description = "SIP bot that briefs an agent, then connects the caller and carries the call itself"
+requires-python = ">=3.11"
+dependencies = [
+    "pipecat-ai[sip,deepgram,openai,cartesia,silero,runner,soundfile]",
+    "python-dotenv",
+]
+
+# Connecting the two calls in the transport is not in a pipecat release yet.
+[tool.uv.sources]
+pipecat-ai = { git = "https://github.com/pipecat-ai/pipecat", branch = "rajneesh/sip-call-transfer" }
