@@ -1,0 +1,13 @@
+[project]
+name = "pipecat-example-sip-call-transfer"
+version = "0.1.0"
+description = "SIP bot that transfers a caller to an agent and carries the call itself"
+requires-python = ">=3.11"
+dependencies = [
+    "pipecat-ai[sip,deepgram,openai,cartesia,silero,runner]",
+    "python-dotenv",
+]
+
+# The call transfer is not in a pipecat release yet.
+[tool.uv.sources]
+pipecat-ai = { git = "https://github.com/pipecat-ai/pipecat", branch = "rajneesh/sip-call-transfer" }
