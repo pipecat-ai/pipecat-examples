@@ -387,7 +387,11 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         # What the caller says from here would reach the context after the bot
         # has moved to the agent.
         await stop_listening()
-        # Finish with the caller first; the step follows the sentence.
+        # The agent is waiting in silence from this moment. Whatever the bot
+        # is still saying to the caller is cut short, so that the one sentence
+        # below is all that stands between the agent and the bot.
+        await user_aggregator.broadcast_interruption()
+        # Tell the caller first; the step follows the sentence.
         await worker.queue_frames(
             spoken_then("I have an agent on the line. Please hold while I explain.", "brief")
         )
