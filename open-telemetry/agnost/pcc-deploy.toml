@@ -1,0 +1,5 @@
+agent_name = "agnost-tracing"
+secret_set = "agnost-tracing-secrets"
+
+[scaling]
+	min_agents = 1

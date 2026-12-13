@@ -1,0 +1,23 @@
+# Runs every scenario in this directory against bot.py as one command:
+#
+#   uv run pipecat eval suite evals/manifest.yaml
+#
+# The suite starts the bot itself, one fresh bot per scenario on its own port,
+# so nothing has to be running first. With ENABLE_TRACING and the Agnost AI
+# OTLP variables set, each run also shows up in Agnost AI as a conversation.
+#
+# Exits non-zero if any scenario fails, so it drops straight into CI. Handy
+# flags: -s <scenario> to run just one, -n <name> to label the run directory,
+# -d to keep the full per-pipeline debug logs.
+
+# Paths resolve relative to this file: the bot is one level up, and scenario
+# names resolve to <this dir>/scenarios/<name>.yaml.
+bots_dir: ../
+scenarios_dir: scenarios
+runs_dir: test-runs
+spawn: "{python} {bot} --port {port}"
+
+suite:
+  - bot: bot.py
+    scenarios:
+      - weather # a weather question that calls get_current_weather, then a follow-up
