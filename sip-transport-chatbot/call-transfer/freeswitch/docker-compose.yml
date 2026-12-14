@@ -1,0 +1,47 @@
+# A FreeSWITCH for trying the call-transfer example on your own machine.
+#
+#   docker compose -f freeswitch/docker-compose.yml up -d
+#
+# By default it is reachable from this machine only. To use softphones on
+# other devices of your network, set both variables to this machine's
+# address on that network, for example:
+#
+#   EXTERNAL_IP=192.168.1.20 BIND_IP=0.0.0.0 docker compose -f freeswitch/docker-compose.yml up -d
+#
+# and change the password in freeswitch.xml first.
+
+services:
+  freeswitch:
+    image: safarov/freeswitch:1.10.12
+    platform: linux/amd64
+    container_name: pipecat-example-freeswitch
+    environment:
+      EXTERNAL_IP: ${EXTERNAL_IP:-127.0.0.1}
+    volumes:
+      - ./freeswitch.xml:/etc/freeswitch/freeswitch.xml:ro
+    ports:
+      - "${BIND_IP:-127.0.0.1}:5080:5080/udp"
+      - "${BIND_IP:-127.0.0.1}:5080:5080/tcp"
+      - "${BIND_IP:-127.0.0.1}:17000-17019:17000-17019/udp"
+    healthcheck:
+      test: ["CMD", "fs_cli", "-x", "status"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    stop_grace_period: 5s
+
+  # Docker Desktop stops forwarding a published UDP port for good once the
+  # container answers a packet on it with "port unreachable", which happens
+  # at the end of every call: the phones send a little more audio after
+  # FreeSWITCH has closed the port. The next call given that port then has
+  # no audio. This drops those answers inside FreeSWITCH's network.
+  keep-rtp-ports-forwarded:
+    image: alpine:3
+    network_mode: "service:freeswitch"
+    cap_add: [NET_ADMIN]
+    depends_on: [freeswitch]
+    command: >
+      sh -c "apk add -q iptables &&
+             iptables -A OUTPUT -p icmp --icmp-type port-unreachable -j DROP &&
+             sleep infinity"
+    stop_grace_period: 1s

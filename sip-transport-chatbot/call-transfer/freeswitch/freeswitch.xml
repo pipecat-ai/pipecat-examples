@@ -1,0 +1,172 @@
+<?xml version="1.0"?>
+<!--
+  A single-file FreeSWITCH configuration for trying the example: three
+  accounts and nothing else.
+
+    1001  the bot
+    1002  the caller's softphone
+    1003  the agent's softphone
+
+  All three share the password below. It is a placeholder for a lab on
+  your own machine: docker-compose.yml publishes the ports on 127.0.0.1
+  only. Change it before publishing them anywhere else.
+-->
+<document type="freeswitch/xml">
+  <X-PRE-PROCESS cmd="set" data="default_password=example1234"/>
+  <!-- The address the softphones and the bot reach this switch on; see
+       EXTERNAL_IP in docker-compose.yml. -->
+  <X-PRE-PROCESS cmd="env-set" data="external_ip=$EXTERNAL_IP"/>
+  <X-PRE-PROCESS cmd="set" data="domain=$${external_ip}"/>
+
+  <section name="configuration" description="Configuration">
+
+    <configuration name="modules.conf" description="Modules">
+      <modules>
+        <load module="mod_console"/>
+        <load module="mod_logfile"/>
+        <load module="mod_commands"/>
+        <load module="mod_event_socket"/>
+        <load module="mod_sofia"/>
+        <load module="mod_dialplan_xml"/>
+        <load module="mod_dptools"/>
+        <load module="mod_spandsp"/>
+      </modules>
+    </configuration>
+
+    <configuration name="console.conf" description="Console logging">
+      <mappings>
+        <map name="all" value="console,info,notice,warning,err,crit,alert"/>
+      </mappings>
+      <settings>
+        <param name="colorize" value="false"/>
+        <param name="loglevel" value="info"/>
+      </settings>
+    </configuration>
+
+    <configuration name="logfile.conf" description="File logging">
+      <profiles>
+        <profile name="default">
+          <settings>
+            <param name="logfile" value="/var/log/freeswitch/freeswitch.log"/>
+            <param name="rollover" value="10485760"/>
+            <param name="maximum-rotate" value="2"/>
+          </settings>
+          <mappings>
+            <map name="all" value="info,notice,warning,err,crit,alert"/>
+          </mappings>
+        </profile>
+      </profiles>
+    </configuration>
+
+    <configuration name="switch.conf" description="Core">
+      <settings>
+        <!-- Must mirror the published UDP range in docker-compose.yml. -->
+        <param name="rtp-start-port" value="17000"/>
+        <param name="rtp-end-port" value="17019"/>
+        <param name="loglevel" value="info"/>
+      </settings>
+    </configuration>
+
+    <!-- Reachable inside the container only: `docker exec ... fs_cli`. -->
+    <configuration name="event_socket.conf" description="Event socket">
+      <settings>
+        <param name="listen-ip" value="127.0.0.1"/>
+        <param name="listen-port" value="8021"/>
+        <param name="password" value="ClueCon"/>
+      </settings>
+    </configuration>
+
+    <!-- An ACL that matches nothing, used as the profile's
+         local-network-acl: every peer then counts as external, so the
+         switch always advertises external_ip. Otherwise Docker's gateway
+         counts as local and the switch advertises its container address,
+         which nothing outside the container can reach. -->
+    <configuration name="acl.conf" description="Access control">
+      <network-lists>
+        <list name="nowhere" default="deny"/>
+      </network-lists>
+    </configuration>
+
+    <configuration name="sofia.conf" description="SIP">
+      <global_settings>
+        <param name="log-level" value="0"/>
+      </global_settings>
+      <profiles>
+        <profile name="example">
+          <settings>
+            <param name="sip-ip" value="$${local_ip_v4}"/>
+            <!-- The same port inside and outside the container: Docker maps
+                 ports but does not rewrite the addresses inside SIP. -->
+            <param name="sip-port" value="5080"/>
+            <param name="rtp-ip" value="$${local_ip_v4}"/>
+            <param name="ext-sip-ip" value="$${external_ip}"/>
+            <param name="ext-rtp-ip" value="$${external_ip}"/>
+            <param name="local-network-acl" value="nowhere"/>
+            <param name="context" value="default"/>
+            <param name="auth-calls" value="true"/>
+            <param name="accept-blind-reg" value="false"/>
+            <param name="challenge-realm" value="auto_from"/>
+            <param name="force-register-domain" value="$${domain}"/>
+            <param name="force-register-db-domain" value="$${domain}"/>
+            <param name="multiple-registrations" value="contact"/>
+            <!-- Signaling and media go back the way they came, through
+                 Docker's port forwarding. -->
+            <param name="aggressive-nat-detection" value="true"/>
+            <param name="NDLB-force-rport" value="true"/>
+            <param name="NDLB-received-in-nat-reg-contact" value="true"/>
+            <param name="inbound-codec-prefs" value="PCMU,PCMA,G722"/>
+            <param name="outbound-codec-prefs" value="PCMU,PCMA,G722"/>
+            <param name="rtp-timer-name" value="soft"/>
+            <param name="dtmf-type" value="rfc2833"/>
+            <param name="rtcp-audio-interval-msec" value="2000"/>
+          </settings>
+        </profile>
+      </profiles>
+    </configuration>
+
+  </section>
+
+  <section name="dialplan" description="Dialplan">
+    <context name="default">
+      <!-- 1001-1003: ring the registered account. The called side parks
+           instead of ending when the calling side vanishes in the middle
+           of a transfer: the bot hangs up the instant the transfer is
+           confirmed, and the switch must still finish connecting the two
+           people. A parked side nobody connects within three seconds is
+           hung up, so a bot whose caller hangs up is told the call ended. -->
+      <extension name="user">
+        <condition field="destination_number" expression="^(100[123])$">
+          <action application="export" data="nolocal:park_after_bridge=true"/>
+          <action application="export" data="nolocal:park_timeout=3"/>
+          <action application="bridge" data="user/$1"/>
+        </condition>
+      </extension>
+    </context>
+  </section>
+
+  <section name="directory" description="User directory">
+    <domain name="$${domain}">
+      <params>
+        <param name="dial-string"
+               value="{sip_invite_domain=${dialed_domain}}${sofia_contact(${dialed_user}@${dialed_domain})}"/>
+      </params>
+      <users>
+        <user id="1001">
+          <params>
+            <param name="password" value="$${default_password}"/>
+          </params>
+        </user>
+        <user id="1002">
+          <params>
+            <param name="password" value="$${default_password}"/>
+          </params>
+        </user>
+        <user id="1003">
+          <params>
+            <param name="password" value="$${default_password}"/>
+          </params>
+        </user>
+      </users>
+    </domain>
+  </section>
+</document>
