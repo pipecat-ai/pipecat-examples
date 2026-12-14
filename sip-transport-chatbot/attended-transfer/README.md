@@ -87,6 +87,10 @@ The cost: what the caller says during "Please hold while I explain" is lost.
   [Zoiper](https://www.zoiper.com/))
 - API keys for Deepgram, OpenAI and Cartesia
 
+`pipecat-ai[sip]` installs the bot's SIP stack,
+[baresip-python](https://daily-co.github.io/baresip-python/), as a binary
+wheel, so the bot itself needs no other SIP software.
+
 ## Run it
 
 Every command runs from this directory.
