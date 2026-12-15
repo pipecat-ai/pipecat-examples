@@ -135,6 +135,17 @@
     "skip": false
   },
   {
+    "path": "didww-chatbot/inbound",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
+    "path": "didww-chatbot/outbound",
+    "runCommand": "uv run bot.py",
+    "skip": true,
+    "skipReason": "Places a real call through a DIDWW Voice OUT trunk"
+  },
+  {
     "path": "exotel-chatbot/inbound",
     "runCommand": "uv run bot.py",
     "skip": false

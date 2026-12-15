@@ -1,0 +1,21 @@
+[project]
+name = "didww-chatbot-outbound"
+version = "0.1.0"
+description = "DIDWW outbound calling example for Pipecat, over SIP"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "pipecat-ai[sip,cartesia,openai,silero,deepgram]>=1.18.0",
+  "python-dotenv",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.404,<2",
+    "ruff>=0.12.11,<1",
+]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["I", "UP"]
