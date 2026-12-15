@@ -12,7 +12,6 @@ Exit codes:
 import argparse
 import json
 import os
-import select
 import signal
 import subprocess
 import sys
@@ -71,56 +70,34 @@ def run_demo_with_timeout(
         print(sync_result.stderr)
         return 2
     print("Dependencies installed successfully")
-    print("-" * 60)
+    print("-" * 60, flush=True)
 
-    start_time = time.time()
+    start_time = time.monotonic()
     process = None
 
     try:
-        # Start the demo process
+        # Let the demo write directly to the log. Reading lines from a pipe
+        # can block past the deadline when a progress message has no newline.
         process = subprocess.Popen(
             run_command,
             shell=True,
             cwd=demo_dir,
-            stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            text=True,
             preexec_fn=os.setsid,  # Create new process group for cleanup
         )
+        try:
+            returncode = process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            print(f"\n✅ Demo ran successfully for {timeout} seconds")
+            return 0
 
-        # Monitor the process for the timeout period
-        while True:
-            elapsed = time.time() - start_time
+        elapsed = time.monotonic() - start_time
+        if returncode == 0:
+            print(f"\n✅ Demo exited cleanly after {elapsed:.1f} seconds")
+            return 0
 
-            # Check if we've reached the timeout
-            if elapsed >= timeout:
-                print(f"\n✅ Demo ran successfully for {timeout} seconds")
-                return 0
-
-            # Check if process has exited
-            poll_result = process.poll()
-            if poll_result is not None:
-                # Process exited - read any remaining output
-                remaining_output, _ = process.communicate(timeout=5)
-                if remaining_output:
-                    print(remaining_output, end="")
-
-                if poll_result == 0:
-                    print(f"\n✅ Demo exited cleanly after {elapsed:.1f} seconds")
-                    return 0
-                else:
-                    print(
-                        f"\n❌ Demo crashed after {elapsed:.1f} seconds with exit code {poll_result}"
-                    )
-                    return 1
-
-            # Use select to read output without blocking (with 0.5s timeout)
-            if process.stdout:
-                readable, _, _ = select.select([process.stdout], [], [], 0.5)
-                if readable:
-                    line = process.stdout.readline()
-                    if line:
-                        print(line, end="")
+        print(f"\n❌ Demo crashed after {elapsed:.1f} seconds with exit code {returncode}")
+        return 1
 
     except KeyboardInterrupt:
         print("\nInterrupted by user")
