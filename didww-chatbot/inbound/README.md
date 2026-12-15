@@ -65,7 +65,7 @@ itself, and you can talk to it. When either side hangs up, the slot logs
 | Variable | Default | Meaning |
 |---|---|---|
 | `DIDWW_NUMBER` | (required) | the number to answer, E.164 without `+` |
-| `PUBLIC_IP` | (required) | this host's public IP: the trunk's host, and the address the bot binds and advertises in SDP |
+| `PUBLIC_IP` | `127.0.0.1` | this host's public IP: the trunk's host, and the address the bot binds and advertises in SDP. Set it for real calls; the default is loopback only |
 | `SIP_PORT` | `5060` | the trunk's port |
 | `CALL_SLOTS` | `2` | calls held at once |
 

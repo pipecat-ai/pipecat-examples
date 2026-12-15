@@ -33,7 +33,7 @@ Numbers are in E.164 without `+`. The bot logs
 | `DIDWW_OUT_USER`, `DIDWW_OUT_PASS` | (required) | the Voice OUT trunk's credentials |
 | `DIDWW_OUT_PROXY` | `fra.eu.out.didww.com` | the outbound proxy your trunk page names |
 | `CALLER_ID` | (required) | the number to present, E.164 without `+` |
-| `PUBLIC_IP` | (required) | this host's public IP, advertised in the call's SIP and SDP |
+| `PUBLIC_IP` | `127.0.0.1` | this host's public IP, advertised in the call's SIP and SDP. Set it for real calls; the default is loopback only |
 | `DIAL_NUMBER` | (none) | number to dial when none is given on the command line |
 
 ## Troubleshooting

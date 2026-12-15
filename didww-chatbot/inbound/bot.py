@@ -46,7 +46,8 @@ load_dotenv(override=True)
 # Request-URI user part when the trunk's destination is sip:{DID}@host.
 DIDWW_NUMBER = os.environ["DIDWW_NUMBER"]
 # This host's public IP address: the address the DIDWW trunk points at.
-PUBLIC_IP = os.environ["PUBLIC_IP"]
+# Unset, the bot runs on loopback only and no DIDWW call can reach it.
+PUBLIC_IP = os.getenv("PUBLIC_IP") or "127.0.0.1"
 # The port in the DIDWW trunk's destination.
 SIP_PORT = int(os.getenv("SIP_PORT", "5060"))
 CALL_SLOTS = max(1, int(os.getenv("CALL_SLOTS", "2")))

@@ -28,7 +28,6 @@ env:
   LANGFUSE_PUBLIC_KEY: mock_langfuse_public_key
   LANGFUSE_SECRET_KEY: mock_langfuse_secret_key
   OPENAI_API_KEY: mock_openai_api_key
-  PUBLIC_IP: 127.0.0.1
   SIP_TRUNK_HMAC: mock_sip_trunk_hmac
   WHATSAPP_TOKEN: mock_whatsapp_token
   WHATSAPP_WEBHOOK_VERIFICATION_TOKEN: mock_whatsapp_webhook_verification_token

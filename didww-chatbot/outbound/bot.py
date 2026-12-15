@@ -51,7 +51,8 @@ DIDWW_OUT_PROXY = os.getenv("DIDWW_OUT_PROXY", "fra.eu.out.didww.com")
 # The caller ID to present: a number on your DIDWW account, E.164 without "+".
 CALLER_ID = os.environ["CALLER_ID"]
 # This host's public IP address, used in the call's SIP and SDP.
-PUBLIC_IP = os.environ["PUBLIC_IP"]
+# Unset, the bot runs on loopback only and cannot reach DIDWW.
+PUBLIC_IP = os.getenv("PUBLIC_IP") or "127.0.0.1"
 
 SYSTEM_INSTRUCTION = (
     "You are a helpful assistant who has just phoned someone. Your responses will be "
