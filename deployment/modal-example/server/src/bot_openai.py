@@ -145,7 +145,7 @@ async def run_bot(room_url: str, token: str):
     tts = ElevenLabsTTSService(
         api_key=os.getenv("ELEVENLABS_API_KEY"),
         settings=ElevenLabsTTSService.Settings(
-            voice="SAz9YHcvj6GT2YYXdXww",
+            voice=os.getenv("ELEVENLABS_VOICE_ID", "").strip() or "SAz9YHcvj6GT2YYXdXww",
             # Spanish
             # voice="gD1IexrzCvsXPHUuT0s3",
         ),

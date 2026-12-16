@@ -42,6 +42,8 @@ Setup a Modal account and install it on your machine if you have not already, fo
 
    Alternatively, you can configure your Modal app to use [secrets](https://modal.com/docs/guide/secrets)
 
+   Both the OpenAI and vLLM bots require `ELEVENLABS_API_KEY`. Optionally set `ELEVENLABS_VOICE_ID` to a voice your key can use. Leave it blank to keep each bot's default voice.
+
 2. Update the `modal_url` in `server/src/bot_vllm.py` to point to the url produced from the self-serve llm deploy, mentioned above.
 
 3. From within the `server` directory, test the app locally:
