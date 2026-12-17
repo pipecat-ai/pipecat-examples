@@ -120,7 +120,9 @@ Streams audio to the bidi-stream endpoint via SageMaker's HTTP/2
 PCM16 chunks via `input_audio_buffer.append` events, and the transcript is
 collected from `conversation.item.input_audio_transcription.completed`.
 
-Falls back to `./tmp/magpie-test.pcm` if no audio is provided.
+Without `--audio`, the client looks for `./tmp/magpie-test.pcm` first, then
+`./tmp/magpie-test.wav`. This lets you run the Magpie HTTP test followed by
+the ASR test without converting the WAV or specifying its sample rate.
 
 ```bash
 # From the client/ directory:
@@ -134,7 +136,7 @@ Options:
 | Flag | Default | Description |
 |---|---|---|
 | `--endpoint` | `$SAGEMAKER_ASR_ENDPOINT_NAME` | SageMaker endpoint name |
-| `--audio` | `./tmp/magpie-test.pcm` | Audio file (.wav or raw PCM16) |
+| `--audio` | `./tmp/magpie-test.pcm`, then `./tmp/magpie-test.wav` | Audio file (.wav or raw PCM16) |
 | `--language` | `$NEMOTRON_ASR_LANGUAGE_CODE` | BCP-47 language code |
 | `--sample-rate` | `$NEMOTRON_ASR_SAMPLE_RATE_HZ` | PCM sample rate (ignored for WAV) |
 
