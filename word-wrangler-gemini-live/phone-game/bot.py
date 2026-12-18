@@ -20,7 +20,6 @@ from typing import Any, Mapping, Optional
 from dotenv import load_dotenv
 from loguru import logger
 from pipecat.audio.resamplers.soxr_resampler import SOXRAudioResampler
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import (
     BotStoppedSpeakingFrame,
     CancelFrame,
@@ -644,10 +643,8 @@ Important guidelines:
     context = LLMContext()
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
-        realtime_service_mode=True,
         user_params=LLMUserAggregatorParams(
             user_mute_strategies=[MuteUntilFirstBotCompleteUserMuteStrategy()],
-            vad_analyzer=SileroVADAnalyzer(),
         ),
     )
 
@@ -680,8 +677,6 @@ Important guidelines:
         pipeline,
         params=PipelineParams(
             audio_out_sample_rate=8000,
-            enable_metrics=True,
-            enable_usage_metrics=True,
         ),
     )
 

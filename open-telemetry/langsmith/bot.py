@@ -10,14 +10,12 @@ import uuid
 from dotenv import load_dotenv
 from langsmith.integrations.pipecat import configure_pipecat
 from loguru import logger
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
 from pipecat.pipeline.pipeline import Pipeline
-from pipecat.pipeline.worker import PipelineParams, PipelineWorker
+from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
-    LLMUserAggregatorParams,
 )
 from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
 from pipecat.runner.types import RunnerArguments
@@ -105,12 +103,7 @@ async def run_bot(transport: BaseTransport):
 
     # Direct functions listed in the context are registered with the LLM automatically.
     context = LLMContext(tools=[get_current_weather])
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context,
-        user_params=LLMUserAggregatorParams(
-            vad_analyzer=SileroVADAnalyzer(),
-        ),
-    )
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
 
     audiobuffer = AudioBufferProcessor(num_channels=2, buffer_size=32_000)
 
@@ -132,10 +125,6 @@ async def run_bot(transport: BaseTransport):
 
     worker = PipelineWorker(
         pipeline,
-        params=PipelineParams(
-            enable_metrics=True,
-            enable_usage_metrics=True,
-        ),
         enable_tracing=IS_TRACING_ENABLED,
         conversation_id=conversation_id,
     )

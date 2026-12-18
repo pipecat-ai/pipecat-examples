@@ -147,8 +147,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
             audio_in_sample_rate=SAMPLE_RATE,
             audio_out_sample_rate=SAMPLE_RATE,
             # A classifier's processing time is how long its read took.
-            enable_metrics=True,
-            enable_usage_metrics=True,
         ),
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
         # Without its models the reader has nothing to show.
