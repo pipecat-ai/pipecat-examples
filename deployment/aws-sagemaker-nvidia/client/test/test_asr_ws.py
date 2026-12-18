@@ -10,7 +10,7 @@ The client streams audio as base64-encoded PCM16 chunks via
 input_audio_buffer.append events and collects transcription results from
 conversation.item.input_audio_transcription.completed events.
 
-Without --audio, use ./tmp/magpie-test.pcm or the Magpie HTTP client's ./tmp/magpie-test.wav.
+Falls back to ./tmp/magpie-test.wav (Magpie HTTP client output) if no audio is provided.
 
 Usage:
     python client/test/test_asr_ws.py
@@ -70,22 +70,13 @@ def _resolve_pcm(audio_arg: str | None, pcm_sample_rate: int) -> tuple[bytes, in
 
     Priority:
       1. --audio argument (.wav read and extracted, .pcm used as-is)
-      2. ./tmp/magpie-test.pcm (legacy raw audio)
-      3. ./tmp/magpie-test.wav (Magpie HTTP client output)
+      2. ./tmp/magpie-test.wav (Magpie HTTP client output)
 
     Returns (pcm_bytes, sample_rate, description).
     """
-    if not audio_arg:
-        fallback = Path("./tmp/magpie-test.pcm")
-        if fallback.exists():
-            magpie_sr = int(os.environ.get("MAGPIE_SAMPLE_RATE_HZ", "22050"))
-            return fallback.read_bytes(), magpie_sr, f"./tmp/magpie-test.pcm  ({magpie_sr} Hz)"
-
-        audio_arg = "./tmp/magpie-test.wav"
-
-    path = Path(audio_arg)
+    path = Path(audio_arg or "./tmp/magpie-test.wav")
     if not path.exists():
-        raise SystemExit(f"ERROR: Audio file not found: {audio_arg}. Provide a file with --audio.")
+        raise SystemExit(f"ERROR: Audio file not found: {path}. Provide a file with --audio.")
     if path.suffix.lower() == ".wav":
         with wave.open(str(path), "rb") as wf:
             sr = wf.getframerate()
@@ -234,7 +225,7 @@ def main() -> None:
     parser.add_argument(
         "--audio",
         default=None,
-        help="Path to audio file (.wav or raw PCM16). Defaults to ./tmp/magpie-test.pcm or .wav.",
+        help="Path to audio file (.wav or raw PCM16). Defaults to ./tmp/magpie-test.wav.",
     )
     parser.add_argument(
         "--language",
