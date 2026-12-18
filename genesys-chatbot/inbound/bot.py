@@ -121,8 +121,9 @@ async def bot(runner_args: WebSocketRunnerArguments):
 
     # Genesys starts the session with an 'open' message. Answer it before the
     # pipeline starts, so the session is ready when on_client_connected fires.
-    opened = await serializer.deserialize(await websocket.receive_text())
-    if not serializer.is_open or not isinstance(opened, OutputTransportMessageUrgentFrame):
+    frames = await serializer.deserialize(await websocket.receive_text())
+    opened = next((f for f in frames if isinstance(f, OutputTransportMessageUrgentFrame)), None)
+    if not serializer.is_open or opened is None:
         logger.warning("Genesys didn't open the session")
         await websocket.close()
         return
