@@ -80,7 +80,7 @@ python 02-verbose-transport-bot.py -t daily
 - **Runner**: HTTP service that spawns bots on-demand and handles transport infrastructure
 - **Runner Arguments**: Transport-specific data passed to your bot (room URLs, WebSocket connections, etc.)
 - **`create_transport`**: Builds the right transport from the runner arguments, with audio in and out enabled and any `TransportParams` fields you pass as keyword arguments — the recommended pattern, and the only one that handles telephony serializers and the eval transport for you. Settings only one transport has go in an optional `transport_params` dict of factory functions
-- **Environment Detection**: `ENV=local` enables conditional features like Krisp audio filtering
+- **Optional Krisp**: `krisp_viva_filter_if_available()` returns a Krisp noise filter where the Krisp SDK and model are installed, such as Pipecat Cloud, and `None` elsewhere
 
 ## Transport Types
 

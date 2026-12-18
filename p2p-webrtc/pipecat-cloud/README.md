@@ -45,20 +45,6 @@ Before running the bot, set these environment variables:
 
 ---
 
-## Environment Configuration
-
-The bot supports two deployment modes via the `ENV` variable:
-
-### 🖥️ Local Development (`ENV=local`)
-
-- Default mode for testing and iteration on your machine.
-
-### Production (`ENV=production`)
-
-- Use this mode when deploying to **Pipecat Cloud**.
-
----
-
 ## Run Your Bot Locally
 
 Start your bot:
@@ -102,16 +88,7 @@ Once configured, you can make a WhatsApp voice call to your **registered busines
 
 ## Deploying to Production
 
-1. Update your production `.env` file with the Pipecat Cloud details:
-
-    ```bash
-    # Set to production mode
-    ENV=production
-
-    # Keep your existing AI service keys
-    ```
-
-2. Follow the official [Pipecat Quickstart Guide](https://docs.pipecat.ai/getting-started/quickstart#step-2%3A-deploy-to-production) to deploy your bot to **Pipecat Cloud**.
+Follow the official [Pipecat Quickstart Guide](https://docs.pipecat.ai/getting-started/quickstart#step-2%3A-deploy-to-production) to deploy your bot to **Pipecat Cloud**, with your AI service keys in its secret set. Krisp noise reduction turns on there by itself (`enable_krisp` in `pcc-deploy.toml`), since the bot uses Krisp wherever its model is installed.
 
 ---
 

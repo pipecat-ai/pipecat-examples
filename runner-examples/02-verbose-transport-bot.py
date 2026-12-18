@@ -26,6 +26,7 @@ import os
 
 from dotenv import load_dotenv
 from loguru import logger
+from pipecat.audio.filters.krisp_viva_availability import krisp_viva_filter_if_available
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker
@@ -109,12 +110,8 @@ async def bot(runner_args: RunnerArguments):
     if isinstance(runner_args, DailyRunnerArguments):
         from pipecat.transports.daily.transport import DailyParams, DailyTransport
 
-        if os.environ.get("ENV") != "local":
-            from pipecat.audio.filters.krisp_viva_filter import KrispVivaFilter
-
-            krisp_filter = KrispVivaFilter()
-        else:
-            krisp_filter = None
+        # Krisp noise reduction runs where its model is installed, such as Pipecat Cloud.
+        krisp_filter = krisp_viva_filter_if_available()
 
         transport = DailyTransport(
             runner_args.room_url,

@@ -19,6 +19,7 @@ from typing import Any, Mapping, Optional
 
 from dotenv import load_dotenv
 from loguru import logger
+from pipecat.audio.filters.krisp_viva_availability import krisp_viva_filter_if_available
 from pipecat.audio.resamplers.soxr_resampler import SOXRAudioResampler
 from pipecat.frames.frames import (
     BotStoppedSpeakingFrame,
@@ -712,16 +713,10 @@ Important guidelines:
 
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
-    if os.environ.get("ENV") != "local":
-        from pipecat.audio.filters.krisp_viva_filter import KrispVivaFilter
-
-        krisp_filter = KrispVivaFilter()
-    else:
-        krisp_filter = None
-
     transport = await create_transport(
         runner_args,
-        audio_in_filter=krisp_filter,
+        # Krisp noise reduction runs where its model is installed, such as Pipecat Cloud.
+        audio_in_filter=krisp_viva_filter_if_available(),
     )
     await run_bot(transport, runner_args)
 
