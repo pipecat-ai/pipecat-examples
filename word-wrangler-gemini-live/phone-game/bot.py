@@ -20,7 +20,7 @@ from typing import Any, Mapping, Optional
 from dotenv import load_dotenv
 from loguru import logger
 from pipecat.audio.filters.krisp_viva_availability import krisp_viva_filter_if_available
-from pipecat.audio.resamplers.soxr_resampler import SOXRAudioResampler
+from pipecat.audio.utils import create_stream_resampler
 from pipecat.frames.frames import (
     BotStoppedSpeakingFrame,
     CancelFrame,
@@ -532,8 +532,9 @@ async def tts_audio_raw_frame_filter(frame: Frame):
     return isinstance(frame, TTSAudioRawFrame)
 
 
-# Create a resampler instance once
-resampler = SOXRAudioResampler()
+# TTS audio arrives in chunks; a stream resampler carries its state from one chunk to the
+# next, so the chunks join without clicks.
+resampler = create_stream_resampler()
 
 
 async def tts_to_input_audio_transformer(frame: Frame):
