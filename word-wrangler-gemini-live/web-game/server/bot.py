@@ -20,7 +20,7 @@ from pipecat.processors.aggregators.llm_response_universal import (
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
-from pipecat.transports.daily.transport import DailyParams, DailyTransport
+from pipecat.transports.daily.transport import DailyTransport
 from pipecat.turns.user_mute import MuteUntilFirstBotCompleteUserMuteStrategy
 from pipecat.workers.runner import WorkerRunner
 
@@ -153,18 +153,10 @@ async def bot(runner_args: RunnerArguments):
     else:
         krisp_filter = None
 
-    # We store functions so objects (e.g. SileroVADAnalyzer) don't get
-    # instantiated. The function will be called when the desired transport gets
-    # selected.
-    transport_params = {
-        "daily": lambda: DailyParams(
-            audio_in_enabled=True,
-            audio_in_filter=krisp_filter,
-            audio_out_enabled=True,
-        )
-    }
-
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        audio_in_filter=krisp_filter,
+    )
 
     await run_bot(transport, runner_args)
 

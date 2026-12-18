@@ -52,10 +52,7 @@ from pipecat.services.google.gemini_live.llm import (
     GeminiModalities,
 )
 from pipecat.services.google.tts import GoogleTTSService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.websocket.fastapi import (
-    FastAPIWebsocketParams,
-)
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_mute import (
     MuteUntilFirstBotCompleteUserMuteStrategy,
 )
@@ -722,23 +719,10 @@ async def bot(runner_args: RunnerArguments):
     else:
         krisp_filter = None
 
-    # We store functions so objects (e.g. SileroVADAnalyzer) don't get
-    # instantiated. The function will be called when the desired transport gets
-    # selected.
-    transport_params = {
-        "webrtc": lambda: TransportParams(
-            audio_in_enabled=True,
-            audio_in_filter=krisp_filter,
-            audio_out_enabled=True,
-        ),
-        "twilio": lambda: FastAPIWebsocketParams(
-            audio_in_enabled=True,
-            audio_in_filter=krisp_filter,
-            audio_out_enabled=True,
-        ),
-    }
-
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        audio_in_filter=krisp_filter,
+    )
     await run_bot(transport, runner_args)
 
 

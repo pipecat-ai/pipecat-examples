@@ -16,12 +16,8 @@ from pipecat.processors.aggregators.llm_response_universal import (
 )
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
-from pipecat.serializers.protobuf import ProtobufFrameSerializer
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
 from pipecat.transports.base_transport import BaseTransport
-from pipecat.transports.websocket.fastapi import (
-    FastAPIWebsocketParams,
-)
 from pipecat.workers.runner import WorkerRunner
 
 load_dotenv(override=True)
@@ -36,16 +32,6 @@ Your output will be converted to audio so don't include special characters in yo
 
 Respond to what the user said in a creative and helpful way. Keep your responses brief. One or two sentences at most.
 """
-
-
-transport_params = {
-    "websocket": lambda: FastAPIWebsocketParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        add_wav_header=False,
-        serializer=ProtobufFrameSerializer(),
-    ),
-}
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
@@ -107,7 +93,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(runner_args)
     await run_bot(transport, runner_args)
 
 

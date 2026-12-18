@@ -20,7 +20,7 @@ from pipecat.runner.utils import create_transport
 from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.openai.llm import OpenAILLMService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.workers.runner import WorkerRunner
 
 load_dotenv(override=True)
@@ -110,15 +110,10 @@ async def bot(runner_args: RunnerArguments):
     else:
         krisp_filter = None
 
-    transport_params = {
-        "smallwebrtc": lambda: TransportParams(
-            audio_in_enabled=True,
-            audio_in_filter=krisp_filter,
-            audio_out_enabled=True,
-        ),
-    }
-
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        audio_in_filter=krisp_filter,
+    )
     await run_bot(transport, runner_args)
 
 

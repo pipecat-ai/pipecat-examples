@@ -50,8 +50,7 @@ from pipecat.processors.frameworks.rtvi.models import ClientMessage
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.deepgram.stt import DeepgramSTTService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.daily.transport import DailyParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_start import VADUserTurnStartStrategy
 from pipecat.turns.user_stop import SpeechTimeoutUserTurnStopStrategy
 from pipecat.turns.user_turn_processor import UserTurnProcessor
@@ -84,17 +83,6 @@ def microphone_filter() -> BaseAudioFilter | None:
     from pipecat.audio.filters.krisp_viva_filter import KrispVivaFilter
 
     return KrispVivaFilter()
-
-
-# Lambdas defer building the parameters until the runner has picked the transport.
-transport_params = {
-    "daily": lambda: DailyParams(
-        audio_in_enabled=True, audio_in_filter=microphone_filter(), audio_out_enabled=True
-    ),
-    "webrtc": lambda: TransportParams(
-        audio_in_enabled=True, audio_in_filter=microphone_filter(), audio_out_enabled=True
-    ),
-}
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
@@ -187,7 +175,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
 async def bot(runner_args: RunnerArguments):
     """Bot entry point, for Pipecat's development runner and Pipecat Cloud alike."""
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        audio_in_filter=microphone_filter(),
+    )
     await run_bot(transport, runner_args)
 
 

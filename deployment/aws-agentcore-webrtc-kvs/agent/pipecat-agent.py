@@ -22,7 +22,7 @@ from pipecat.runner.utils import create_transport
 from pipecat.services.aws import AWSBedrockLLMService
 from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.transports.smallwebrtc.connection import IceServer, SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.request_handler import (
     IceCandidate,
@@ -96,17 +96,6 @@ def get_kvs_ice_servers():
 
     logger.info(f"Retrieved {len(ice_servers)} TURN server(s) from KVS")
     return ice_servers
-
-
-# We store functions so objects (e.g. SileroVADAnalyzer) don't get
-# instantiated. The function will be called when the desired transport gets
-# selected.
-transport_params = {
-    "webrtc": lambda: TransportParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-    ),
-}
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
@@ -196,7 +185,7 @@ async def initialize_connection_and_run_bot(request: SmallWebRTCRequest):
         runner_args = SmallWebRTCRunnerArguments(
             webrtc_connection=connection, body=request.request_data
         )
-        transport = await create_transport(runner_args, transport_params)
+        transport = await create_transport(runner_args)
 
     yield {"status": "initializing connection"}
     global request_handler
@@ -262,7 +251,7 @@ async def agentcore_bot(payload, context):
 # Used for local development
 async def bot(runner_args: RunnerArguments):
     """Bot entry point for running locally."""
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(runner_args)
     async for result in run_bot(transport, runner_args):
         pass  # Consume the stream
 

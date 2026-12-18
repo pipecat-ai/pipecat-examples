@@ -22,7 +22,6 @@ from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.transports.base_transport import BaseTransport
-from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams
 from pipecat.workers.runner import WorkerRunner
 
 load_dotenv()
@@ -91,17 +90,10 @@ async def run_bot(transport: BaseTransport, handle_sigint: bool):
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
 
-    transport_params = {
-        "plivo": lambda: FastAPIWebsocketParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-        ),
-    }
-
     # create_transport auto-detects the telephony provider, builds the matching
     # serializer (here the PlivoFrameSerializer, using PLIVO_AUTH_ID / PLIVO_AUTH_TOKEN)
-    # and sets add_wav_header=False, so the bot only supplies the params it cares about.
-    transport = await create_transport(runner_args, transport_params)
+    # and sets add_wav_header=False, with audio in and out enabled.
+    transport = await create_transport(runner_args)
 
     await run_bot(transport, runner_args.handle_sigint)
 

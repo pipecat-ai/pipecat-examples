@@ -23,7 +23,6 @@ from datetime import datetime
 
 from dotenv import load_dotenv
 from loguru import logger
-from pipecat.evals.transport import EvalTransportParams
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker
@@ -42,8 +41,7 @@ from pipecat.services.deepgram.flux.stt import DeepgramFluxSTTService
 from pipecat.services.deepgram.flux.tts import DeepgramFluxTTSService
 from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.services.tts_service import TextAggregationMode
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.daily.transport import DailyParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.workers.runner import WorkerRunner
 
 from tools import TOOLS, ReservationStore
@@ -266,25 +264,10 @@ async def bot(runner_args: RunnerArguments):
     else:
         krisp_filter = None
 
-    transport_params = {
-        "daily": lambda: DailyParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-            audio_in_filter=krisp_filter,
-        ),
-        "webrtc": lambda: TransportParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-            audio_in_filter=krisp_filter,
-        ),
-        # Behavioral evals: run with `-t eval` to drive this bot via `pipecat eval`.
-        "eval": lambda: EvalTransportParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-        ),
-    }
-
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        audio_in_filter=krisp_filter,
+    )
 
     await run_bot(transport, runner_args)
 

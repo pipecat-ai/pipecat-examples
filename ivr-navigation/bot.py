@@ -204,19 +204,7 @@ async def bot(runner_args: RunnerArguments):
     # There's no dial-out, and no `/start` body — the scenario supplies the IVR
     # prompts the bot would otherwise hear over PSTN.
     if isinstance(runner_args, EvalRunnerArguments):
-        # Imported here, not at module scope: the eval extras aren't installed in
-        # the deployed image.
-        from pipecat.evals.transport import EvalTransportParams
-
-        transport = await create_transport(
-            runner_args,
-            {
-                "eval": lambda: EvalTransportParams(
-                    audio_in_enabled=True,
-                    audio_out_enabled=True,
-                ),
-            },
-        )
+        transport = await create_transport(runner_args)
         await run_bot(transport, runner_args.handle_sigint)
         return
 

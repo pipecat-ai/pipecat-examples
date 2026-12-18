@@ -7,9 +7,13 @@
 """Multi-transport bot using create_transport (recommended pattern).
 
 One bot, every transport: create_transport picks the right transport from the
-runner arguments and builds it — including telephony serializers — from the
-factories in ``transport_params``. This is the recommended way to construct
-transports; see 02-verbose-transport-bot.py for the manual equivalent.
+runner arguments and builds it with audio in and out enabled — including
+telephony serializers. To change a setting on whichever transport the session
+uses, pass a ``TransportParams`` field as a keyword argument, for example
+``create_transport(runner_args, video_in_enabled=True)``; a setting only one
+transport has still goes in a ``transport_params`` dict. This is the
+recommended way to construct transports; see 02-verbose-transport-bot.py for
+the manual equivalent.
 
 Supported transports: Daily, SmallWebRTC, Twilio, Telnyx, Plivo, Exotel.
 
@@ -19,8 +23,8 @@ Run it with::
     python 01-create-transport-bot.py -t daily
     python 01-create-transport-bot.py -t twilio -x yourproxy.ngrok.io
 
-create_transport also wires up the headless eval transport for free (no entry
-needed in transport_params), so you can behaviorally test the pipeline::
+create_transport also wires up the headless eval transport for free, so you can
+behaviorally test the pipeline::
 
     python 01-create-transport-bot.py -t eval
 """
@@ -41,44 +45,10 @@ from pipecat.runner.utils import create_transport
 from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.openai.llm import OpenAILLMService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.daily.transport import DailyParams
-from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.workers.runner import WorkerRunner
 
 load_dotenv(override=True)
-
-# Define transport configurations using factory functions
-transport_params = {
-    "daily": lambda: DailyParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-    ),
-    "webrtc": lambda: TransportParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-    ),
-    "twilio": lambda: FastAPIWebsocketParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        # add_wav_header and serializer will be set automatically
-    ),
-    "telnyx": lambda: FastAPIWebsocketParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        # add_wav_header and serializer will be set automatically
-    ),
-    "plivo": lambda: FastAPIWebsocketParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        # add_wav_header and serializer will be set automatically
-    ),
-    "exotel": lambda: FastAPIWebsocketParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        # add_wav_header and serializer will be set automatically
-    ),
-}
 
 
 async def run_bot(transport: BaseTransport):
@@ -141,7 +111,7 @@ async def run_bot(transport: BaseTransport):
 
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(runner_args)
     await run_bot(transport)
 
 

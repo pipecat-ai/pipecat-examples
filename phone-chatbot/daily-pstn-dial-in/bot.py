@@ -27,7 +27,6 @@ from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.openai.llm import OpenAILLMService
 from pipecat.transports.base_transport import BaseTransport
-from pipecat.transports.daily.transport import DailyParams
 from pipecat.workers.runner import WorkerRunner
 
 load_dotenv(override=True)
@@ -144,17 +143,10 @@ async def bot(runner_args: RunnerArguments):
         Exception: If bot initialization or execution fails
     """
 
-    transport_params = {
-        "daily": lambda: DailyParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-        ),
-    }
-
-    # create_transport builds the Daily transport and transparently applies the
-    # PSTN dial-in settings from runner_args.body (the Daily API key/url and the
-    # call_id/call_domain), so the bot only supplies the params it cares about.
-    transport = await create_transport(runner_args, transport_params)
+    # create_transport builds the Daily transport and transparently applies the PSTN
+    # dial-in settings from runner_args.body (the Daily API key/url and the
+    # call_id/call_domain), with audio in and out enabled.
+    transport = await create_transport(runner_args)
 
     # Optional: personalize using the dial-in request (which number called, which
     # number was dialed).

@@ -31,8 +31,7 @@ from pipecat.runner.utils import create_transport
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.elevenlabs.tts import ElevenLabsTTSService
 from pipecat.services.google.llm import GoogleLLMService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.daily.transport import DailyParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.workers.runner import WorkerRunner
 
 from gemini_image import GeminiImageGenService
@@ -45,26 +44,6 @@ load_dotenv(override=True)
 # The hosted demo is shared, so each story ends after this many seconds.
 # Set to 0 to disable the limit.
 MAX_SESSION_SECS = int(os.getenv("MAX_SESSION_SECS", "300"))
-
-# The bot "video" is the current story illustration, so it needs a video
-# output track. We store functions so transport params don't get instantiated
-# until the desired transport is selected.
-transport_params = {
-    "daily": lambda: DailyParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        video_out_enabled=True,
-        video_out_width=1024,
-        video_out_height=1024,
-    ),
-    "webrtc": lambda: TransportParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        video_out_enabled=True,
-        video_out_width=1024,
-        video_out_height=1024,
-    ),
-}
 
 # Static book images shown before the first illustration is generated.
 images = load_images(["book1.png", "book2.png"])
@@ -156,7 +135,14 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
-    transport = await create_transport(runner_args, transport_params)
+    # The bot "video" is the current story illustration, so it needs a video
+    # output track.
+    transport = await create_transport(
+        runner_args,
+        video_out_enabled=True,
+        video_out_width=1024,
+        video_out_height=1024,
+    )
     await run_bot(transport, runner_args)
 
 

@@ -27,7 +27,6 @@ from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.google.llm import GoogleLLMService
 from pipecat.transports.base_transport import BaseTransport
-from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams
 from pipecat.workers.runner import WorkerRunner
 from pydantic import BaseModel
 
@@ -176,18 +175,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, testin
 async def bot(runner_args: RunnerArguments, testing: bool | None = False):
     """Main bot entry point compatible with Pipecat Cloud."""
 
-    transport_params = {
-        "twilio": lambda: FastAPIWebsocketParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-        ),
-    }
-
     # create_transport auto-detects the telephony provider, builds the matching
     # serializer (here the TwilioFrameSerializer, using TWILIO_ACCOUNT_SID /
-    # TWILIO_AUTH_TOKEN), and sets add_wav_header=False, so the bot only supplies
-    # the params it cares about.
-    transport = await create_transport(runner_args, transport_params)
+    # TWILIO_AUTH_TOKEN), and sets add_wav_header=False, with audio in and out enabled.
+    transport = await create_transport(runner_args)
 
     # Look up the caller via the Twilio REST API and personalize the bot.
     # The call_data is available via runner_args.call_data as a typed CallData model.
