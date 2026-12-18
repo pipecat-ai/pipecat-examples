@@ -18,7 +18,6 @@ from fastapi import FastAPI, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from pipecat.audio.mixers.soundfile_mixer import SoundfileMixer
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import (
     CancelFrame,
     EndFrame,
@@ -250,7 +249,6 @@ async def run_example(websocket_client):
         context,
         user_params=LLMUserAggregatorParams(
             user_idle_timeout=10.0,  # Detect user idle after 10 seconds
-            vad_analyzer=SileroVADAnalyzer(),
         ),
     )
 
@@ -276,8 +274,6 @@ async def run_example(websocket_client):
     worker = PipelineWorker(
         pipeline,
         params=PipelineParams(
-            enable_metrics=True,
-            enable_usage_metrics=True,
             report_only_initial_ttfb=True,
             audio_in_sample_rate=8000,
             audio_out_sample_rate=24000,

@@ -22,22 +22,20 @@ import os
 from dotenv import load_dotenv
 from google.genai.types import ThinkingConfig
 from loguru import logger
-from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.audio.filters.krisp_viva_availability import krisp_viva_filter_if_available
 from pipecat.frames.frames import (
     LLMRunFrame,
 )
 from pipecat.pipeline.pipeline import Pipeline
-from pipecat.pipeline.worker import PipelineParams, PipelineWorker
+from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
-    LLMUserAggregatorParams,
 )
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService, InputParams
 from pipecat.transports.base_transport import BaseTransport
-from pipecat.transports.daily.transport import DailyParams
 from pipecat.workers.runner import WorkerRunner
 
 load_dotenv(override=True)
@@ -84,13 +82,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     # Set up conversation context and management
     # The context aggregator will automatically collect conversation context
     context = LLMContext()
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context,
-        realtime_service_mode=True,
-        user_params=LLMUserAggregatorParams(
-            vad_analyzer=SileroVADAnalyzer(),
-        ),
-    )
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
 
     pipeline = Pipeline(
         [
@@ -104,10 +96,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
     worker = PipelineWorker(
         pipeline,
-        params=PipelineParams(
-            enable_metrics=True,
-            enable_usage_metrics=True,
-        ),
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
     )
 
@@ -143,24 +131,12 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point for the bot starter."""
 
-    # Krisp is available when deployed to Pipecat Cloud
-    if os.environ.get("ENV") != "local":
-        from pipecat.audio.filters.krisp_viva_filter import KrispVivaFilter
-
-        krisp_filter = KrispVivaFilter()
-    else:
-        krisp_filter = None
-
-    transport_params = {
-        "daily": lambda: DailyParams(
-            audio_in_enabled=True,
-            audio_in_filter=krisp_filter,
-            audio_out_enabled=True,
-            video_in_enabled=True,
-        )
-    }
-
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        # Krisp noise reduction runs where its model is installed, such as Pipecat Cloud.
+        audio_in_filter=krisp_viva_filter_if_available(),
+        video_in_enabled=True,
+    )
 
     await run_bot(transport, runner_args)
 

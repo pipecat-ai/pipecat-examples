@@ -19,8 +19,8 @@ from typing import Any, Mapping, Optional
 
 from dotenv import load_dotenv
 from loguru import logger
-from pipecat.audio.resamplers.soxr_resampler import SOXRAudioResampler
-from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.audio.filters.krisp_viva_availability import krisp_viva_filter_if_available
+from pipecat.audio.utils import create_stream_resampler
 from pipecat.frames.frames import (
     BotStoppedSpeakingFrame,
     CancelFrame,
@@ -53,10 +53,7 @@ from pipecat.services.google.gemini_live.llm import (
     GeminiModalities,
 )
 from pipecat.services.google.tts import GoogleTTSService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.websocket.fastapi import (
-    FastAPIWebsocketParams,
-)
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_mute import (
     MuteUntilFirstBotCompleteUserMuteStrategy,
 )
@@ -535,8 +532,9 @@ async def tts_audio_raw_frame_filter(frame: Frame):
     return isinstance(frame, TTSAudioRawFrame)
 
 
-# Create a resampler instance once
-resampler = SOXRAudioResampler()
+# TTS audio arrives in chunks; a stream resampler carries its state from one chunk to the
+# next, so the chunks join without clicks.
+resampler = create_stream_resampler()
 
 
 async def tts_to_input_audio_transformer(frame: Frame):
@@ -644,10 +642,8 @@ Important guidelines:
     context = LLMContext()
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
-        realtime_service_mode=True,
         user_params=LLMUserAggregatorParams(
             user_mute_strategies=[MuteUntilFirstBotCompleteUserMuteStrategy()],
-            vad_analyzer=SileroVADAnalyzer(),
         ),
     )
 
@@ -680,8 +676,6 @@ Important guidelines:
         pipeline,
         params=PipelineParams(
             audio_out_sample_rate=8000,
-            enable_metrics=True,
-            enable_usage_metrics=True,
         ),
     )
 
@@ -720,30 +714,11 @@ Important guidelines:
 
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
-    if os.environ.get("ENV") != "local":
-        from pipecat.audio.filters.krisp_viva_filter import KrispVivaFilter
-
-        krisp_filter = KrispVivaFilter()
-    else:
-        krisp_filter = None
-
-    # We store functions so objects (e.g. SileroVADAnalyzer) don't get
-    # instantiated. The function will be called when the desired transport gets
-    # selected.
-    transport_params = {
-        "webrtc": lambda: TransportParams(
-            audio_in_enabled=True,
-            audio_in_filter=krisp_filter,
-            audio_out_enabled=True,
-        ),
-        "twilio": lambda: FastAPIWebsocketParams(
-            audio_in_enabled=True,
-            audio_in_filter=krisp_filter,
-            audio_out_enabled=True,
-        ),
-    }
-
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        # Krisp noise reduction runs where its model is installed, such as Pipecat Cloud.
+        audio_in_filter=krisp_viva_filter_if_available(),
+    )
     await run_bot(transport, runner_args)
 
 

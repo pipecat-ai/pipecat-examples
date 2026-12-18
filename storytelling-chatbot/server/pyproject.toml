@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Pipecat example - voice-driven interactive storytelling bot"
 requires-python = ">=3.11"
 dependencies = [
-    "pipecat-ai[daily,deepgram,elevenlabs,google,runner,silero,webrtc]>=1.9.0",
+    "pipecat-ai[daily,deepgram,elevenlabs,google,runner,silero,webrtc]>=1.19.0",
     "pipecatcloud>=1.2.0",
 ]
 

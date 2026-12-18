@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Simple chatbot built with Pipecat"
 requires-python = ">=3.11"
 dependencies = [
-    "pipecat-ai[daily,deepgram,elevenlabs,google,openai,runner,silero,webrtc]>=1.8.0",
+    "pipecat-ai[daily,deepgram,elevenlabs,google,openai,runner,silero,webrtc]>=1.19.0",
     "pipecatcloud>=1.2.0",
 ]
 

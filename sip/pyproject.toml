@@ -5,7 +5,7 @@ description = "SIP transport examples for Pipecat"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "pipecat-ai[sip,daily,deepgram,cartesia,openai,silero,runner]>=1.17.0",
+    "pipecat-ai[sip,daily,deepgram,cartesia,openai,silero,runner]>=1.19.0",
 ]
 
 [dependency-groups]

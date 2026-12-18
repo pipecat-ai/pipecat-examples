@@ -3,7 +3,7 @@ agent_name = "expressivity"
 secret_set = "expressivity-secrets"
 agent_profile = "agent-1x"
 
-# Krisp's voice isolation on the microphone (bot.py's microphone_filter). "tel" is its 16 kHz model.
+# Krisp's voice isolation on the microphone (krisp_viva_filter_if_available() in bot.py). "tel" is its 16 kHz model.
 [krisp_viva]
     audio_filter = "tel"
 

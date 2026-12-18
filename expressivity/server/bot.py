@@ -36,7 +36,7 @@ import os
 
 from dotenv import load_dotenv
 from loguru import logger
-from pipecat.audio.filters.base_audio_filter import BaseAudioFilter
+from pipecat.audio.filters.krisp_viva_availability import krisp_viva_filter_if_available
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
 from pipecat.expressive.processors.perception_reader import PerceptionReader
@@ -50,8 +50,7 @@ from pipecat.processors.frameworks.rtvi.models import ClientMessage
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.deepgram.stt import DeepgramSTTService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.daily.transport import DailyParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.turns.user_start import VADUserTurnStartStrategy
 from pipecat.turns.user_stop import SpeechTimeoutUserTurnStopStrategy
 from pipecat.turns.user_turn_processor import UserTurnProcessor
@@ -69,32 +68,6 @@ VAD_STOP_SECS = 0.6
 #: Seconds of silence played after a clip: the VAD's wait, and room for its read to start before the
 #: next.
 CLIP_SILENCE_SECS = VAD_STOP_SECS + 0.5
-
-
-def microphone_filter() -> BaseAudioFilter | None:
-    """Krisp's voice isolation for the microphone, on Pipecat Cloud only.
-
-    Its SDK and model come with Pipecat Cloud's image, and the deployment turns it on
-    (``krisp_viva`` in ``pcc-deploy.toml``). Pipecat's development runner sets ``ENV=local``, and
-    there the microphone is heard as it is. A clip enters after the transport's input, so it is
-    never filtered.
-    """
-    if os.environ.get("ENV") == "local":
-        return None
-    from pipecat.audio.filters.krisp_viva_filter import KrispVivaFilter
-
-    return KrispVivaFilter()
-
-
-# Lambdas defer building the parameters until the runner has picked the transport.
-transport_params = {
-    "daily": lambda: DailyParams(
-        audio_in_enabled=True, audio_in_filter=microphone_filter(), audio_out_enabled=True
-    ),
-    "webrtc": lambda: TransportParams(
-        audio_in_enabled=True, audio_in_filter=microphone_filter(), audio_out_enabled=True
-    ),
-}
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
@@ -147,8 +120,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
             audio_in_sample_rate=SAMPLE_RATE,
             audio_out_sample_rate=SAMPLE_RATE,
             # A classifier's processing time is how long its read took.
-            enable_metrics=True,
-            enable_usage_metrics=True,
         ),
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
         # Without its models the reader has nothing to show.
@@ -189,7 +160,12 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
 async def bot(runner_args: RunnerArguments):
     """Bot entry point, for Pipecat's development runner and Pipecat Cloud alike."""
-    transport = await create_transport(runner_args, transport_params)
+    transport = await create_transport(
+        runner_args,
+        # Krisp noise reduction runs where its model is installed, such as Pipecat Cloud. A clip
+        # enters after the transport's input, so it is never filtered.
+        audio_in_filter=krisp_viva_filter_if_available(),
+    )
     await run_bot(transport, runner_args)
 
 

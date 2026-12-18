@@ -19,22 +19,19 @@ import os
 
 from dotenv import load_dotenv
 from loguru import logger
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import EndFrame, LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
-from pipecat.pipeline.worker import PipelineParams, PipelineWorker
+from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
-    LLMUserAggregatorParams,
 )
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.elevenlabs.tts import ElevenLabsTTSService
 from pipecat.services.google.llm import GoogleLLMService
-from pipecat.transports.base_transport import BaseTransport, TransportParams
-from pipecat.transports.daily.transport import DailyParams
+from pipecat.transports.base_transport import BaseTransport
 from pipecat.workers.runner import WorkerRunner
 
 from gemini_image import GeminiImageGenService
@@ -47,26 +44,6 @@ load_dotenv(override=True)
 # The hosted demo is shared, so each story ends after this many seconds.
 # Set to 0 to disable the limit.
 MAX_SESSION_SECS = int(os.getenv("MAX_SESSION_SECS", "300"))
-
-# The bot "video" is the current story illustration, so it needs a video
-# output track. We store functions so transport params don't get instantiated
-# until the desired transport is selected.
-transport_params = {
-    "daily": lambda: DailyParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        video_out_enabled=True,
-        video_out_width=1024,
-        video_out_height=1024,
-    ),
-    "webrtc": lambda: TransportParams(
-        audio_in_enabled=True,
-        audio_out_enabled=True,
-        video_out_enabled=True,
-        video_out_width=1024,
-        video_out_height=1024,
-    ),
-}
 
 # Static book images shown before the first illustration is generated.
 images = load_images(["book1.png", "book2.png"])
@@ -93,10 +70,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     image_gen = GeminiImageGenService(api_key=os.getenv("GOOGLE_API_KEY"))
 
     context = LLMContext()
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context,
-        user_params=LLMUserAggregatorParams(vad_analyzer=SileroVADAnalyzer()),
-    )
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
 
     # Splits the LLM output into story pages and illustrates each page while
     # it is being narrated.
@@ -119,10 +93,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
     worker = PipelineWorker(
         pipeline,
-        params=PipelineParams(
-            enable_metrics=True,
-            enable_usage_metrics=True,
-        ),
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
     )
 
@@ -165,7 +135,14 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
 
 async def bot(runner_args: RunnerArguments):
     """Main bot entry point compatible with Pipecat Cloud."""
-    transport = await create_transport(runner_args, transport_params)
+    # The bot "video" is the current story illustration, so it needs a video
+    # output track.
+    transport = await create_transport(
+        runner_args,
+        video_out_enabled=True,
+        video_out_width=1024,
+        video_out_height=1024,
+    )
     await run_bot(transport, runner_args)
 
 

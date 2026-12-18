@@ -26,14 +26,13 @@ import os
 
 from dotenv import load_dotenv
 from loguru import logger
-from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.audio.filters.krisp_viva_availability import krisp_viva_filter_if_available
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
-from pipecat.pipeline.worker import PipelineParams, PipelineWorker
+from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
-    LLMUserAggregatorParams,
 )
 from pipecat.runner.types import DailyRunnerArguments, RunnerArguments, SmallWebRTCRunnerArguments
 from pipecat.services.cartesia.tts import CartesiaTTSService
@@ -66,12 +65,7 @@ async def run_bot(transport: BaseTransport):
     )
 
     context = LLMContext()
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context,
-        user_params=LLMUserAggregatorParams(
-            vad_analyzer=SileroVADAnalyzer(),
-        ),
-    )
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
 
     pipeline = Pipeline(
         [
@@ -87,10 +81,6 @@ async def run_bot(transport: BaseTransport):
 
     worker = PipelineWorker(
         pipeline,
-        params=PipelineParams(
-            enable_metrics=True,
-            enable_usage_metrics=True,
-        ),
     )
 
     runner = WorkerRunner(handle_sigint=False)
@@ -120,12 +110,8 @@ async def bot(runner_args: RunnerArguments):
     if isinstance(runner_args, DailyRunnerArguments):
         from pipecat.transports.daily.transport import DailyParams, DailyTransport
 
-        if os.environ.get("ENV") != "local":
-            from pipecat.audio.filters.krisp_viva_filter import KrispVivaFilter
-
-            krisp_filter = KrispVivaFilter()
-        else:
-            krisp_filter = None
+        # Krisp noise reduction runs where its model is installed, such as Pipecat Cloud.
+        krisp_filter = krisp_viva_filter_if_available()
 
         transport = DailyTransport(
             runner_args.room_url,

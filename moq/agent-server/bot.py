@@ -28,7 +28,7 @@ from loguru import logger
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
-from pipecat.pipeline.worker import PipelineParams, PipelineWorker
+from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
@@ -107,7 +107,6 @@ async def run_bot(transport: MOQTransport, session_id: str):
     )
     worker = PipelineWorker(
         pipeline,
-        params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
         idle_timeout_secs=float(os.getenv("MOQ_SESSION_IDLE_SECS") or DEFAULT_SESSION_IDLE_SECS)
         or None,
     )

@@ -13,14 +13,12 @@ import aiofiles
 import aiohttp
 from dotenv import load_dotenv
 from loguru import logger
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
-    LLMUserAggregatorParams,
 )
 from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
 from pipecat.runner.types import RunnerArguments
@@ -29,7 +27,6 @@ from pipecat.services.cartesia.tts import CartesiaTTSService
 from pipecat.services.deepgram.stt import DeepgramSTTService
 from pipecat.services.google.llm import GoogleLLMService
 from pipecat.transports.base_transport import BaseTransport
-from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams
 from pipecat.workers.runner import WorkerRunner
 from pydantic import BaseModel
 
@@ -119,12 +116,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, testin
     )
 
     context = LLMContext()
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context,
-        user_params=LLMUserAggregatorParams(
-            vad_analyzer=SileroVADAnalyzer(),
-        ),
-    )
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
 
     # NOTE: Watch out! This will save all the conversation in memory. You can
     # pass `buffer_size` to get periodic callbacks.
@@ -148,8 +140,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, testin
         params=PipelineParams(
             audio_in_sample_rate=8000,
             audio_out_sample_rate=8000,
-            enable_metrics=True,
-            enable_usage_metrics=True,
         ),
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
     )
@@ -185,18 +175,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, testin
 async def bot(runner_args: RunnerArguments, testing: bool | None = False):
     """Main bot entry point compatible with Pipecat Cloud."""
 
-    transport_params = {
-        "twilio": lambda: FastAPIWebsocketParams(
-            audio_in_enabled=True,
-            audio_out_enabled=True,
-        ),
-    }
-
     # create_transport auto-detects the telephony provider, builds the matching
     # serializer (here the TwilioFrameSerializer, using TWILIO_ACCOUNT_SID /
-    # TWILIO_AUTH_TOKEN), and sets add_wav_header=False, so the bot only supplies
-    # the params it cares about.
-    transport = await create_transport(runner_args, transport_params)
+    # TWILIO_AUTH_TOKEN), and sets add_wav_header=False, with audio in and out enabled.
+    transport = await create_transport(runner_args)
 
     # Look up the caller via the Twilio REST API and personalize the bot.
     # The call_data is available via runner_args.call_data as a typed CallData model.

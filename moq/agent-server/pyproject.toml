@@ -5,7 +5,7 @@ description = "Announcement-driven, multi-session MoQ voice-agent server example
 requires-python = ">=3.11"
 dependencies = [
     "python-dotenv",
-    "pipecat-ai[moq,silero,deepgram,cartesia,openai]>=1.8.0",
+    "pipecat-ai[moq,silero,deepgram,cartesia,openai]>=1.19.0",
 ]
 
 [dependency-groups]

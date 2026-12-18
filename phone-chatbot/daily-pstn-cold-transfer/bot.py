@@ -9,7 +9,6 @@ import sys
 
 from dotenv import load_dotenv
 from loguru import logger
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import (
     EndFrame,
     EndWorkerFrame,
@@ -23,7 +22,6 @@ from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
-    LLMUserAggregatorParams,
 )
 from pipecat.processors.frame_processor import FrameDirection
 from pipecat.runner.types import RunnerArguments
@@ -129,12 +127,7 @@ Available functions:
 
     # Initialize LLM context and aggregator
     context = LLMContext(tools=[terminate_call, dial_operator])
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
-        context,
-        user_params=LLMUserAggregatorParams(
-            vad_analyzer=SileroVADAnalyzer(),
-        ),
-    )
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
 
     # ------------ PIPELINE SETUP ------------
 
@@ -155,8 +148,6 @@ Available functions:
     worker = PipelineWorker(
         pipeline,
         params=PipelineParams(
-            enable_metrics=True,
-            enable_usage_metrics=True,
             audio_in_sample_rate=8000,
             audio_out_sample_rate=8000,
         ),

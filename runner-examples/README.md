@@ -34,8 +34,10 @@ PLIVO_AUTH_TOKEN=your_plivo_token
 ### 01-create-transport-bot.py (recommended)
 
 One bot across **all** transports using `create_transport`. It selects the right
-transport from the runner arguments and builds it — including telephony
-serializers — from the factory functions in `transport_params`. This is the
+transport from the runner arguments and builds it with audio in and out
+enabled — including telephony serializers. Pass a `TransportParams` field as a
+keyword argument to change it on whichever transport the session uses, for
+example `create_transport(runner_args, video_in_enabled=True)`. This is the
 recommended way to construct transports.
 
 ```bash
@@ -51,7 +53,7 @@ python 01-create-transport-bot.py -t twilio -x yourproxy.ngrok.io
 python 01-create-transport-bot.py -t telnyx -x yourproxy.ngrok.io
 python 01-create-transport-bot.py -t plivo -x yourproxy.ngrok.io
 
-# Headless behavioral eval — available for free, no transport_params entry needed
+# Headless behavioral eval — available for free
 python 01-create-transport-bot.py -t eval
 ```
 
@@ -77,8 +79,8 @@ python 02-verbose-transport-bot.py -t daily
 
 - **Runner**: HTTP service that spawns bots on-demand and handles transport infrastructure
 - **Runner Arguments**: Transport-specific data passed to your bot (room URLs, WebSocket connections, etc.)
-- **`create_transport`**: Builds the right transport from the runner arguments and a `transport_params` dict of factory functions — the recommended pattern, and the only one that handles telephony serializers and the eval transport for you
-- **Environment Detection**: `ENV=local` enables conditional features like Krisp audio filtering
+- **`create_transport`**: Builds the right transport from the runner arguments, with audio in and out enabled and any `TransportParams` fields you pass as keyword arguments — the recommended pattern, and the only one that handles telephony serializers and the eval transport for you. Settings only one transport has go in an optional `transport_params` dict of factory functions
+- **Optional Krisp**: `krisp_viva_filter_if_available()` returns a Krisp noise filter where the Krisp SDK and model are installed, such as Pipecat Cloud, and `None` elsewhere
 
 ## Transport Types
 

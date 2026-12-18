@@ -26,7 +26,6 @@ from typing import Any
 from dotenv import load_dotenv
 from loguru import logger
 from pipecat.audio.mixers.soundfile_mixer import SoundfileMixer
-from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.frames.frames import (
     BotStoppedSpeakingFrame,
     ControlFrame,
@@ -392,7 +391,6 @@ async def run_bot(
         context,
         user_params=LLMUserAggregatorParams(
             user_mute_strategies=[hold_mute_strategy],
-            vad_analyzer=SileroVADAnalyzer(),
         ),
     )
 
@@ -416,8 +414,6 @@ async def run_bot(
     worker = PipelineWorker(
         pipeline,
         params=PipelineParams(
-            enable_metrics=True,
-            enable_usage_metrics=True,
             audio_in_sample_rate=8000,
             audio_out_sample_rate=8000,
         ),

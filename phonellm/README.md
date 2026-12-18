@@ -204,7 +204,7 @@ pipecat cloud agent status phonellm-example
 pipecat cloud agent logs phonellm-example
 ```
 
-> **Note:** The `[krisp_viva]` block in `pcc-deploy.toml` enables Krisp noise cancellation on Cloud; the bot skips it automatically when running locally.
+> **Note:** The `[krisp_viva]` block in `pcc-deploy.toml` enables Krisp noise cancellation on Cloud; locally, the bot runs without it unless the Krisp SDK and model are installed.
 
 ## Cleaning up
 
