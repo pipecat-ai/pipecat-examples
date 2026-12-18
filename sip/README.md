@@ -24,6 +24,10 @@ Tiers 3 and 4 are optional. Tier 3 costs money and needs a Twilio account;
 tier 4 needs a publicly reachable URL. Neither is needed to exercise the
 transport.
 
+The Daily tiers above need a Daily account. For a self-hosted registrar —
+your own Kamailio, no external service — read the
+[Kamailio example](../sip-transport-chatbot/kamailio/).
+
 ## Tier 0 — no credentials, no calls (1 minute)
 
 The log vocabulary, with no account anywhere. Print every milestone line a
