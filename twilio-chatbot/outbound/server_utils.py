@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: BSD 2-Clause License
 #
 
+import asyncio
 import os
 
 from fastapi import HTTPException, Request
@@ -115,9 +116,13 @@ async def make_twilio_call(dialout_request: DialoutRequest) -> TwilioCallResult:
     if not account_sid or not auth_token:
         raise ValueError("Missing Twilio credentials")
 
-    # Create Twilio client and make the call
+    # Create Twilio client and make the call. The Twilio client is synchronous,
+    # so run it in a thread: blocking here would stall the event loop, and with
+    # it the audio of every call this server is already handling.
     client = TwilioClient(account_sid, auth_token)
-    call = client.calls.create(to=to_number, from_=from_number, url=twiml_url, method="POST")
+    call = await asyncio.to_thread(
+        client.calls.create, to=to_number, from_=from_number, url=twiml_url, method="POST"
+    )
 
     return TwilioCallResult(call_sid=call.sid, to_number=to_number)
 
