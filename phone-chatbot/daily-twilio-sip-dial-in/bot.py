@@ -6,6 +6,7 @@
 
 """Twilio + Daily voice bot implementation."""
 
+import asyncio
 import os
 
 from dotenv import load_dotenv
@@ -104,8 +105,10 @@ async def run_bot(transport: BaseTransport, request: AgentRequest, handle_sigint
             twilio_client = Client(account_sid, auth_token)
 
             # Update the Twilio call with TwiML to forward to the Daily SIP endpoint
-            twilio_client.calls(request.call_sid).update(
-                twiml=f"<Response><Dial><Sip>{request.sip_uri}</Sip></Dial></Response>"
+            # The Twilio client is synchronous, so run it off the event loop
+            await asyncio.to_thread(
+                twilio_client.calls(request.call_sid).update,
+                twiml=f"<Response><Dial><Sip>{request.sip_uri}</Sip></Dial></Response>",
             )
             logger.info("Call forwarded successfully")
         except Exception as e:

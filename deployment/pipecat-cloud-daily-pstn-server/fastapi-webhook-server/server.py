@@ -184,7 +184,7 @@ async def dial(request: RoomRequest, raw_request: Request):
 
     url = f"https://api.pipecat.daily.co/v1/public/{agent_name}/start"
 
-    logger.debug(f"Making API call to Daily: {url} {headers} {payload}")
+    logger.debug(f"Making API call to Daily: {url} {payload}")
 
     try:
         response = requests.post(url, json=payload, headers=headers)

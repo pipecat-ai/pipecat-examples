@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: BSD 2-Clause License
 #
 
+import asyncio
 import os
 import uuid
 
@@ -74,8 +75,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     audio_buffer = AudioBufferProcessor(buffer_size=audio_buffer_size)
 
     # set up audio uploader to write to audio files to s3
-    audio_uploader = AudioUploader(
-        conversation_id, audio_buffer_size, "000000000000_test_conversations"
+    # Creating the S3 clients calls AWS STS, so do it off the event loop
+    audio_uploader = await asyncio.to_thread(
+        AudioUploader, conversation_id, audio_buffer_size, "000000000000_test_conversations"
     )
 
     pipeline = Pipeline(
