@@ -18,6 +18,7 @@ with the handlers via ``PipelineWorker(app_resources=...)`` and read back as
 ``params.app_resources``.
 """
 
+import asyncio
 import re
 
 from loguru import logger
@@ -110,9 +111,12 @@ async def send_verification_code(params: FunctionCallParams, phone_number: str) 
     session: VerificationSession = params.app_resources
     target = phone_number or session.phone_number
     code = generate_code()
-    sent = send_verification_sms(target, code)
+    # Save the code before sending: an interruption can cancel this tool while it
+    # waits, but the thread still sends the SMS, so that code has to verify.
+    session.code = code
+    # The Twilio client is synchronous; a thread keeps the call's audio flowing.
+    sent = await asyncio.to_thread(send_verification_sms, target, code)
     if sent:
-        session.code = code
         logger.info(f"Verification code for {target}: {code}")
         await params.result_callback(
             {
@@ -167,9 +171,9 @@ async def verify_code(params: FunctionCallParams, digits: str) -> None:
 
     # Retry: send a fresh code automatically.
     new_code = generate_code()
-    sent = send_verification_sms(session.phone_number, new_code)
+    session.code = new_code
+    sent = await asyncio.to_thread(send_verification_sms, session.phone_number, new_code)
     if sent:
-        session.code = new_code
         logger.info(f"Retry code for {session.phone_number}: {new_code}")
         await params.result_callback(
             {
