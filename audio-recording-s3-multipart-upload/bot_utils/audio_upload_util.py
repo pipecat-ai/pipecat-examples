@@ -83,8 +83,10 @@ class AudioUploader:
                     s3_object_key = f"{self._s3_object_key_prefix}{filename_suffix}.wav"
 
                     try:
-                        self._s3_audio_uploader.upload_standalone_audio(
-                            s3_object_key, buffer.getvalue()
+                        await asyncio.to_thread(
+                            self._s3_audio_uploader.upload_standalone_audio,
+                            s3_object_key,
+                            buffer.getvalue(),
                         )
 
                     except Exception as e:
@@ -151,7 +153,10 @@ class s3MultipartUploader:
 
     # thx claude
     def _get_s3_client(self):
-        sts = boto3.client("sts")
+        # Clients are also created in worker threads, and boto3's shared default
+        # session isn't thread-safe, so use a session of our own.
+        session = boto3.session.Session()
+        sts = session.client("sts")
 
         # Use .env credentials to assume the role
         assumed = sts.assume_role(
@@ -161,7 +166,7 @@ class s3MultipartUploader:
         )
 
         creds = assumed["Credentials"]
-        return boto3.client(
+        return session.client(
             "s3",
             aws_access_key_id=creds["AccessKeyId"],
             aws_secret_access_key=creds["SecretAccessKey"],
@@ -269,7 +274,8 @@ class s3MultipartUploader:
         )
 
         # Replace the first part with correct header
-        response = self._s3_client.upload_part(
+        response = await asyncio.to_thread(
+            self._s3_client.upload_part,
             Bucket=self._bucket_name,
             Key=self.key,
             PartNumber=1,
@@ -281,7 +287,8 @@ class s3MultipartUploader:
         self.parts[0]["ETag"] = response["ETag"]
 
         # Complete multipart upload
-        response = self._s3_client.complete_multipart_upload(
+        response = await asyncio.to_thread(
+            self._s3_client.complete_multipart_upload,
             Bucket=self._bucket_name,
             Key=self.key,
             UploadId=self.upload_id,
