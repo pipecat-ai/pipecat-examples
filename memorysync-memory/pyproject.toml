@@ -1,0 +1,20 @@
+[project]
+name = "memorysync-memory"
+version = "0.1.0"
+description = "A Pipecat voice agent that remembers callers across calls with MemorySync"
+requires-python = ">=3.11"
+dependencies = [
+    "pipecat-ai[cartesia,daily,deepgram,openai,runner,silero,webrtc,websocket]>=1.19.0",
+    "pipecat-memorysync>=1.3.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff~=0.12.1",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["I"]
