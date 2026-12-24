@@ -34,7 +34,7 @@ Concepts this example is meant to demonstrate:
 - **Pipeline**: Cascade
   - **STT**: Deepgram
   - **LLM**: OpenAI
-  - **TTS**: ElevenLabs
+  - **TTS**: Cartesia
 
 ## Setup
 
