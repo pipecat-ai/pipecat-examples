@@ -202,6 +202,11 @@
     "skipReason": "requires local audio device"
   },
   {
+    "path": "memorysync-memory",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
     "path": "moq/agent-server",
     "runCommand": "uv run server.py",
     "skip": true,
