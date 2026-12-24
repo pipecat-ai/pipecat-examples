@@ -7,6 +7,7 @@
 # server.py
 
 
+import asyncio
 import base64  # for calculating hmac signature
 import hmac
 import os  # for accessing environment variables
@@ -111,7 +112,12 @@ async def dial(request: RoomRequest, raw_request: Request):
 
     if not hmac_secret:
         logger.debug("Skipping HMAC validation - PINLESS_HMAC_SECRET not set")
-    elif timestamp and signature:
+    elif not (timestamp and signature):
+        # A secret is configured, so unsigned requests must be rejected; otherwise
+        # anyone could skip validation by leaving the signature headers out.
+        logger.error("Missing x-pinless-signature or x-pinless-timestamp header")
+        raise HTTPException(status_code=401, detail="Missing signature")
+    else:
         message = timestamp + "." + raw_body_str
 
         base64_decoded_secret = base64.b64decode(hmac_secret)
@@ -119,11 +125,10 @@ async def dial(request: RoomRequest, raw_request: Request):
             hmac.new(base64_decoded_secret, message.encode(), "sha256").digest()
         ).decode()
 
-        if computed_signature != signature:
-            logger.error(f"Invalid signature. Expected {signature}, got {computed_signature}")
+        # Constant-time comparison, and don't log the valid signature.
+        if not hmac.compare_digest(computed_signature, signature):
+            logger.error("Invalid signature")
             raise HTTPException(status_code=401, detail="Invalid signature")
-    else:
-        logger.debug("Skipping HMAC validation - no signature headers present")
 
     if request.test == "test":
         logger.debug("Test request received")
@@ -178,7 +183,9 @@ async def dial(request: RoomRequest, raw_request: Request):
     agent_name = os.getenv("AGENT_NAME", "my-first-agent")
 
     if not pcc_api_key:
-        raise HTTPException(status_code=500, detail="DAILY_API_KEY environment variable is not set")
+        raise HTTPException(
+            status_code=500, detail="PIPECAT_CLOUD_API_KEY environment variable is not set"
+        )
 
     headers = {"Authorization": f"Bearer {pcc_api_key}", "Content-Type": "application/json"}
 
@@ -187,7 +194,11 @@ async def dial(request: RoomRequest, raw_request: Request):
     logger.debug(f"Making API call to Daily: {url} {payload}")
 
     try:
-        response = requests.post(url, json=payload, headers=headers)
+        # requests is synchronous: run it in a worker thread so a slow Pipecat Cloud
+        # response doesn't block the event loop for every other webhook.
+        response = await asyncio.to_thread(
+            requests.post, url, json=payload, headers=headers, timeout=30
+        )
         response.raise_for_status()
         response_data = response.json()
         logger.debug(f"Response: {response_data}")
@@ -199,7 +210,10 @@ async def dial(request: RoomRequest, raw_request: Request):
     except requests.exceptions.HTTPError as e:
         # Pass through the status code and error details from the Daily API
         status_code = e.response.status_code
-        error_detail = e.response.json() if e.response.content else str(e)
+        try:
+            error_detail = e.response.json()
+        except ValueError:
+            error_detail = e.response.text or str(e)
         logger.error(f"HTTP error: {error_detail}")
         raise HTTPException(status_code=status_code, detail=error_detail)
     except requests.exceptions.RequestException as e:

@@ -3,31 +3,42 @@ import axios from 'axios';
 import crypto from 'crypto';
 
 const validateSignature = (body, signature, timestamp, secret) => {
-  // Skip if any required fields are missing
-  if (!signature || !timestamp || !secret) {
-    logger.warn('Missing required fields for HMAC validation');
-    return true;
-  }
-
   try {
     const decodedSecret = Buffer.from(secret, 'base64');
     const hmac = crypto.createHmac('sha256', decodedSecret);
     const signatureData = `${timestamp}.${body}`;
-    const computedSignature = hmac.update(signatureData).digest('base64');
-    
-    logger.debug('Signature validation:', {
-      timestamp,
-      signatureData: signatureData.substring(0, 50) + '...',
-      computedSignature,
-      receivedSignature: signature
-    });
-    
-    return computedSignature === signature;
+    const computedSignature = hmac.update(signatureData).digest();
+    const receivedSignature = Buffer.from(signature, 'base64');
+
+    // Constant-time comparison; lengths must match first.
+    return (
+      receivedSignature.length === computedSignature.length &&
+      crypto.timingSafeEqual(receivedSignature, computedSignature)
+    );
   } catch (error) {
     logger.error('Error validating signature:', error);
-    return true; // Allow request to proceed on error
+    return false; // Reject the request if the signature can't be checked
   }
 };
+
+// Read the body exactly as it was sent, so the HMAC is computed over the same
+// bytes the sender signed (re-serialising parsed JSON can change them).
+const MAX_BODY_BYTES = 1024 * 1024; // same 1mb limit the body parser had
+
+const readRawBody = (req) =>
+  new Promise((resolve, reject) => {
+    let data = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (Buffer.byteLength(data) > MAX_BODY_BYTES) {
+        reject(new Error('Request body too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
 
 export default async function handler(req, res) {
   // Only allow POST requests
@@ -38,24 +49,40 @@ export default async function handler(req, res) {
   try {
     logger.info('Incoming request to /api/dial:');
     logger.info(`Headers: ${JSON.stringify(req.headers)}`);
-    
-    const rawBody = JSON.stringify(req.body);
+
+    const rawBody = await readRawBody(req);
     logger.info(`Raw body: ${rawBody}`);
 
     const signature = req.headers['x-pinless-signature'];
     const timestamp = req.headers['x-pinless-timestamp'];
-    
-    if (signature && timestamp) {
+    const hmacSecret = process.env.PINLESS_HMAC_SECRET;
+
+    if (!hmacSecret) {
+      logger.info('Skipping HMAC validation - PINLESS_HMAC_SECRET not set');
+    } else if (!signature || !timestamp) {
+      // A secret is configured, so unsigned requests must be rejected; otherwise
+      // anyone could skip validation by leaving the signature headers out.
+      logger.error('Missing x-pinless-signature or x-pinless-timestamp header');
+      return res.status(401).json({
+        error: 'Invalid signature',
+        message: 'Missing HMAC signature'
+      });
+    } else {
       logger.info('Validating HMAC signature');
-      if (!validateSignature(rawBody, signature, timestamp, process.env.PINLESS_HMAC_SECRET)) {
-        logger.error('Invalid HMAC signature', { signature, timestamp });
-        return res.status(401).json({ 
+      if (!validateSignature(rawBody, signature, timestamp, hmacSecret)) {
+        logger.error('Invalid HMAC signature');
+        return res.status(401).json({
           error: 'Invalid signature',
           message: 'Invalid HMAC signature'
         });
       }
-    } else {
-      logger.info('Skipping HMAC validation - no signature headers present');
+    }
+
+    let body;
+    try {
+      body = JSON.parse(rawBody);
+    } catch (error) {
+      return res.status(400).json({ error: 'Invalid JSON body' });
     }
 
     // Extract request data
@@ -69,7 +96,7 @@ export default async function handler(req, res) {
       dialout_settings,
       voicemail_detection,
       call_transfer
-    } = req.body;
+    } = body;
 
     // Handle test requests when a webhook is configured
     if (test === 'test') {
@@ -81,7 +108,7 @@ export default async function handler(req, res) {
     let dialin_settings = null;
     const requiredFields = ['To', 'From', 'callId', 'callDomain'];
     
-    if (requiredFields.every(field => req.body[field] !== undefined && req.body[field] !== null)) {
+    if (requiredFields.every(field => body[field] !== undefined && body[field] !== null)) {
       dialin_settings = {
         // snake_case because pipecat expects this format
         From,
@@ -139,10 +166,11 @@ export default async function handler(req, res) {
     };
 
     const url = `https://api.pipecat.daily.co/v1/public/${agentName}/start`;
-    logger.debug(`Making API call to Daily: ${url} ${JSON.stringify(headers)} ${JSON.stringify(payload)}`);
+    // Don't log the headers: they hold the Pipecat Cloud API key.
+    logger.debug(`Making API call to Daily: ${url} ${JSON.stringify(payload)}`);
     
     try {
-      const response = await axios.post(url, payload, { headers });
+      const response = await axios.post(url, payload, { headers, timeout: 30000 });
       logger.debug(`Response: ${JSON.stringify(response.data)}`);
       
       return res.status(200).json({
@@ -168,11 +196,9 @@ export default async function handler(req, res) {
   }
 }
 
-// Configure body parser to preserve raw body text
+// Turn off the body parser so the raw body can be read for HMAC validation
 export const config = {
   api: {
-    bodyParser: {
-      sizeLimit: '1mb',
-    },
+    bodyParser: false,
   },
 };
