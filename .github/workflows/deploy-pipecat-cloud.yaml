@@ -17,6 +17,7 @@ on:
     paths:
       - '**/pcc-deploy.toml'
       - '**/Dockerfile'
+      - '**/README.md'
       - 'scripts/pcc_deploy_targets.py'
       - '.github/workflows/deploy-pipecat-cloud.yaml'
   workflow_dispatch:
@@ -67,7 +68,8 @@ jobs:
               fi
               ;;
             *)
-              # Pull requests only validate the configs.
+              # Pull requests only validate the configs and README buttons.
+              python3 scripts/pcc_deploy_targets.py --check-readmes
               python3 scripts/pcc_deploy_targets.py
               ;;
           esac
