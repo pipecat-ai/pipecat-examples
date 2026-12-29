@@ -1,0 +1,126 @@
+name: Deploy to Pipecat Cloud
+
+# Deploys every example that has a pcc-deploy.toml (next to a Dockerfile) to
+# Pipecat Cloud with the official daily-co/pipecat-cloud-deploy-action.
+#
+# - Pull requests: only check the configs (no secrets, nothing deployed).
+# - Push to main: deploy the examples whose folder changed.
+# - Manual run: deploy all examples, or a comma-separated list of paths.
+#
+# Needs the PIPECAT_CLOUD_API_KEY secret (a Private key for the Pipecat Cloud
+# organization that hosts the examples) on the "pipecat-cloud" environment.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - '**/pcc-deploy.toml'
+      - '**/Dockerfile'
+      - '**/README.md'
+      - 'scripts/pcc_deploy_targets.py'
+      - '.github/workflows/deploy-pipecat-cloud.yaml'
+  workflow_dispatch:
+    inputs:
+      examples:
+        description: "Example paths to deploy, comma-separated (e.g. simple-chatbot/server), or 'all'"
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  targets:
+    name: Find examples to deploy
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+      count: ${{ steps.targets.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: List deploy targets
+        id: targets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          EXAMPLES: ${{ inputs.examples }}
+        run: |
+          case "$EVENT_NAME" in
+            workflow_dispatch)
+              python3 scripts/pcc_deploy_targets.py --only "$EXAMPLES"
+              ;;
+            push)
+              # A new branch or a force push has no usable "before" commit:
+              # deploy everything rather than guess.
+              if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ] \
+                || ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+                python3 scripts/pcc_deploy_targets.py
+              else
+                CHANGED="$(git diff --name-only "$BEFORE_SHA" "$AFTER_SHA")"
+                echo "Changed files:"
+                echo "$CHANGED"
+                python3 scripts/pcc_deploy_targets.py --changed-files "$CHANGED"
+              fi
+              ;;
+            *)
+              # Pull requests only validate the configs and README buttons.
+              python3 scripts/pcc_deploy_targets.py --check-readmes
+              python3 scripts/pcc_deploy_targets.py
+              ;;
+          esac
+
+  deploy:
+    name: Deploy ${{ matrix.path }}
+    needs: targets
+    # Never deploy from pull requests or from forks.
+    if: >-
+      github.event_name != 'pull_request'
+      && github.repository == 'pipecat-ai/pipecat-examples'
+      && needs.targets.outputs.count != '0'
+    runs-on: ubuntu-latest
+    environment: pipecat-cloud
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: ${{ fromJson(needs.targets.outputs.matrix) }}
+    concurrency:
+      # One deploy per agent at a time; a newer push waits for the older one.
+      group: pcc-deploy-${{ matrix.agentName }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and deploy ${{ matrix.agentName }}
+        id: deploy
+        uses: daily-co/pipecat-cloud-deploy-action@v2
+        with:
+          api-key: ${{ secrets.PIPECAT_CLOUD_API_KEY }}
+          agent-name: ${{ matrix.agentName }}
+          cloud-build: true
+          build-context: ${{ matrix.path }}
+          secret-set: ${{ matrix.secretSet }}
+          agent-profile: ${{ matrix.agentProfile }}
+          region: ${{ matrix.region }}
+          krisp-viva: ${{ matrix.krispViva }}
+          # pcc-deploy.toml files keep one agent warm for people deploying a
+          # single example. Across every example that adds up, so CI scales
+          # to zero unless the PCC_MIN_AGENTS repository variable says otherwise.
+          min-agents: ${{ vars.PCC_MIN_AGENTS || '0' }}
+          max-agents: ${{ matrix.maxAgents || vars.PCC_MAX_AGENTS || '2' }}
+
+      - name: Summary
+        if: always()
+        env:
+          AGENT: ${{ matrix.agentName }}
+          EXAMPLE: ${{ matrix.path }}
+          OUTCOME: ${{ steps.deploy.outcome }}
+          BUILD_ID: ${{ steps.deploy.outputs.build-id }}
+        run: |
+          echo "| Example | Agent | Result | Build |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| \`$EXAMPLE\` | \`$AGENT\` | $OUTCOME | ${BUILD_ID:--} |" >> "$GITHUB_STEP_SUMMARY"

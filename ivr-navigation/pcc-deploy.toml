@@ -1,4 +1,4 @@
-agent_name = "daily-pstn-dial-out"
+agent_name = "ivr-navigation"
 secret_set = "daily-pstn-secrets"
 
 [scaling]

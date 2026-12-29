@@ -45,6 +45,14 @@ On a pull request, CI only smoke-tests demos whose own folder changed. A PR that
 gh workflow run test-demos.yaml --ref <branch>
 ```
 
+### Pipecat Cloud deploys
+
+An example whose folder has a `pcc-deploy.toml` next to a `Dockerfile` is deployed to Pipecat Cloud by the **Deploy to Pipecat Cloud** workflow (`.github/workflows/deploy-pipecat-cloud.yaml`) whenever its folder changes on `main`. It uses the official [`daily-co/pipecat-cloud-deploy-action`](https://github.com/daily-co/pipecat-cloud-deploy-action).
+
+- `agent_name` must be unique across the repo. Check with `python scripts/pcc_deploy_targets.py`, which also runs on pull requests that touch a `pcc-deploy.toml` or `Dockerfile`.
+- Each deployed example's README starts with a "View on Pipecat Cloud" button. Add or refresh it with `python scripts/pcc_deploy_targets.py --update-readmes`; pull requests fail if it's missing.
+- If the example needs a new secret set, say so in the PR so a maintainer can create it in the examples' Pipecat Cloud organization.
+
 ### Also update the README
 
 Add new examples to the matching category in the root [`README.md`](README.md).
