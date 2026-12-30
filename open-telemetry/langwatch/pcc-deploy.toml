@@ -1,0 +1,5 @@
+agent_name = "langwatch-tracing"
+secret_set = "langwatch-tracing-secrets"
+
+[scaling]
+	min_agents = 1
