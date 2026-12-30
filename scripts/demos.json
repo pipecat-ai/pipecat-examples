@@ -233,6 +233,11 @@
     "skip": false
   },
   {
+    "path": "open-telemetry/langwatch",
+    "runCommand": "uv run bot.py",
+    "skip": false
+  },
+  {
     "path": "open-telemetry/opik",
     "runCommand": "uv run bot.py",
     "skip": false
